@@ -49,6 +49,9 @@ class CourseOffering:
         self._waiting: set[str] = set()  # index over _waitlist for O(1) lookups
         self._events: list[Event] = []
         self._promoted: list[str] = []  # promotions made by the request in progress
+        # Records looked up by the request in progress: one lookup per learner per request,
+        # and one consistent view of eligibility for the whole request. None between requests.
+        self._lookups: dict[str, frozenset[str] | None] | None = None
         # One lock per offering, held for a whole request (DESIGN.md section 5). No locked
         # method calls another, so it does not need to be re-entrant.
         self._lock = threading.Lock()
@@ -57,13 +60,23 @@ class CourseOffering:
 
     def enroll(self, learner_id: object) -> Result:
         with self._lock:
-            self._promoted = []
-            return self._with_promotions(self._enroll(learner_id))
+            self._start_request()
+            try:
+                return self._with_promotions(self._enroll(learner_id))
+            finally:
+                self._lookups = None
 
     def drop(self, learner_id: object) -> Result:
         with self._lock:
-            self._promoted = []
-            return self._with_promotions(self._drop(learner_id))
+            self._start_request()
+            try:
+                return self._with_promotions(self._drop(learner_id))
+            finally:
+                self._lookups = None
+
+    def _start_request(self) -> None:
+        self._promoted = []
+        self._lookups = {}
 
     def _with_promotions(self, result: Result) -> Result:
         """Report every promotion this request made, including one owed from before it."""
@@ -154,13 +167,21 @@ class CourseOffering:
         if lid is None:
             message = "learner_id must be a non-empty string."
             return "", Result(Outcome.INVALID_REQUEST, None, message)
-        if self._records.completed_courses(lid) is None:
+        if self._completed(lid) is None:
             return lid, Result(Outcome.UNKNOWN_LEARNER, lid, f"No learner with id {lid!r}.")
         return lid, None
 
+    def _completed(self, lid: str) -> frozenset[str] | None:
+        """The learner's completed courses, looked up at most once per request."""
+        if self._lookups is None:  # outside a request, e.g. check_invariants()
+            return self._records.completed_courses(lid)
+        if lid not in self._lookups:
+            self._lookups[lid] = self._records.completed_courses(lid)
+        return self._lookups[lid]
+
     def _missing(self, lid: str) -> str:
         """Comma-separated missing prerequisites, or "" if the learner is eligible."""
-        completed = self._records.completed_courses(lid)
+        completed = self._completed(lid)
         if completed is None:
             return "(unknown learner)"
         # Trim course ids the same way as the prerequisites, so " CS101" matches "CS101".

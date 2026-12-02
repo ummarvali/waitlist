@@ -1,9 +1,11 @@
 """AC3 and the promotion side of AC4 (policy: skip and KEEP, DESIGN.md section 4)."""
 
+from collections import Counter
+
 import pytest
 
-from tests.conftest import fill
-from waitlist import Outcome
+from tests.conftest import PREREQ, FakeRecords, fill
+from waitlist import CourseOffering, Outcome
 
 
 @pytest.mark.ac3
@@ -132,3 +134,30 @@ def test_enrolled_learner_missing_from_records_can_still_drop(records, offering)
     assert result.outcome is Outcome.DROPPED
     assert result.promoted == ("carol",)
     assert full.snapshot().enrolled == ("bob", "carol")
+
+
+class CountingRecords(FakeRecords):
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls: Counter[str] = Counter()
+
+    def completed_courses(self, learner_id: str) -> frozenset[str] | None:
+        self.calls[learner_id] += 1
+        return super().completed_courses(learner_id)
+
+
+@pytest.mark.ac3
+def test_each_request_looks_each_learner_up_at_most_once():
+    # The records system is external and may be slow: one lookup per learner per request.
+    records = CountingRecords()
+    for name in ("alice", "bob", "carol", "dave", "erin"):
+        records.add(name, [PREREQ])
+    offering = CourseOffering("CS201", 2, records, [PREREQ])
+    for name in ("alice", "bob", "carol", "dave"):
+        records.calls.clear()
+        offering.enroll(name)
+        assert max(records.calls.values()) == 1, records.calls
+    records.revoke("carol", PREREQ)
+    records.calls.clear()
+    assert offering.drop("alice").promoted == ("dave",)  # carol skipped and logged
+    assert max(records.calls.values()) == 1, records.calls
