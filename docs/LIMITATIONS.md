@@ -40,10 +40,11 @@ payments, are not listed. Where an item came from the step 8 self-audit, its fin
 
 ## Design decisions not yet confirmed
 
-8. **DESIGN.md decisions A3 to A10 are AI recommendations marked "pending confirmation".**
-   The candidate decided A1 (skip and keep) and A2 (all listed prerequisites). The rest
-   were applied as recommended and have not been reviewed. One of them, that a duplicate
-   enroll counts as success (CLI exit 0), was decided by the AI at step 7.
+8. **DESIGN.md decisions A4 to A10 are AI recommendations marked "pending confirmation".**
+   The candidate decided A1 (skip and keep) and A2 (all listed prerequisites). A3 is an
+   AI recommendation that follows from A1. The rest were applied as recommended and have
+   not been reviewed. The AI also decided, at step 7, that a duplicate enroll counts as
+   success for the CLI (exit 0).
 
 ## Scale and concurrency
 

@@ -147,7 +147,6 @@ class CountingRecords(FakeRecords):
         return super().completed_courses(learner_id)
 
 
-@pytest.mark.ac3
 def test_each_request_looks_each_learner_up_at_most_once():
     # The records system is external and may be slow: one lookup per learner per request.
     records = CountingRecords()
@@ -164,7 +163,6 @@ def test_each_request_looks_each_learner_up_at_most_once():
     assert max(records.calls.values()) == 1, records.calls
 
 
-@pytest.mark.ac3
 def test_events_carry_utc_timestamps_in_order(offering):
     full = fill(offering)
     full.drop("alice")
