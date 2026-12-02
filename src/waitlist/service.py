@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Iterable
+from dataclasses import replace
 
 from .models import Event, InvariantViolation, LearnerRecords, Outcome, Result, Snapshot
 
@@ -45,6 +46,7 @@ class CourseOffering:
         self._waitlist: list[str] = []  # front of the queue is index 0
         self._waiting: set[str] = set()  # index over _waitlist for O(1) lookups
         self._events: list[Event] = []
+        self._promoted: list[str] = []  # promotions made by the request in progress
         # One lock per offering, held for a whole request (DESIGN.md section 5). No locked
         # method calls another, so it does not need to be re-entrant.
         self._lock = threading.Lock()
@@ -53,11 +55,21 @@ class CourseOffering:
 
     def enroll(self, learner_id: object) -> Result:
         with self._lock:
-            return self._enroll(learner_id)
+            self._promoted = []
+            return self._with_promotions(self._enroll(learner_id))
 
     def drop(self, learner_id: object) -> Result:
         with self._lock:
-            return self._drop(learner_id)
+            self._promoted = []
+            return self._with_promotions(self._drop(learner_id))
+
+    def _with_promotions(self, result: Result) -> Result:
+        """Report every promotion this request made, including one owed from before it."""
+        if not self._promoted:
+            return result
+        names = ", ".join(self._promoted)
+        message = f"{result.message} {names} promoted from the waitlist."
+        return replace(result, message=message, promoted=tuple(self._promoted))
 
     def _enroll(self, learner_id: object) -> Result:
         lid, error = self._validate(learner_id)
@@ -98,12 +110,8 @@ class CourseOffering:
             return Result(Outcome.NOT_ENROLLED, lid, f"{lid} is not enrolled in {self.course_id}.")
         del self._enrolled[lid]
         self._log("DROPPED", lid)
-        promoted = self._fill()
-        taker = promoted[0] if promoted else None
-        message = f"{lid} dropped {self.course_id}."
-        if taker:
-            message += f" {taker} promoted from the waitlist."
-        return Result(Outcome.DROPPED, lid, message, promoted=taker)
+        self._fill()
+        return Result(Outcome.DROPPED, lid, f"{lid} dropped {self.course_id}.")
 
     # ---------------------------------------------------------------- queries
 
@@ -156,13 +164,12 @@ class CourseOffering:
     def _eligible(self, lid: str) -> bool:
         return not self._missing(lid)
 
-    def _fill(self) -> list[str]:
+    def _fill(self) -> None:
         """Give free seats to the earliest eligible waiting learners (skip and keep).
 
         Learners passed over in favour of someone behind them stay where they are and get
         a SKIPPED_INELIGIBLE event. If nobody waiting is eligible, nothing changes.
         """
-        promoted = []
         while len(self._enrolled) < self.capacity:
             index = next((i for i, w in enumerate(self._waitlist) if self._eligible(w)), None)
             if index is None:
@@ -175,8 +182,7 @@ class CourseOffering:
             self._waiting.discard(lid)
             self._enrolled[lid] = None
             self._log("PROMOTED", lid)
-            promoted.append(lid)
-        return promoted
+            self._promoted.append(lid)
 
     def _log(self, kind: str, lid: str, detail: str = "") -> None:
         self._events.append(Event(len(self._events) + 1, kind, lid, detail))

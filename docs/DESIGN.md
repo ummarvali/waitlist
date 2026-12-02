@@ -36,15 +36,17 @@ State inside `CourseOffering`:
 - `waitlist`: FIFO sequence of learner ids, plus a set index for O(1) duplicate checks.
 - `events`: append-only list of `(seq, kind, learner_id, detail)`.
 
-Every command returns `Result(outcome, learner_id, message, position?, promoted?)` and
-never raises for bad input [A10]. Constructor misuse (capacity < 1, blank course id)
+Every command returns `Result(outcome, learner_id, message, position?, promoted)` and
+never raises for bad input [A10]. `promoted` lists, in order, every learner the request
+moved off the waitlist, including a promotion owed from before it (section 4); the message
+names them too. It is empty when nobody was promoted. Constructor misuse (capacity < 1, blank course id)
 raises `ValueError`, since that is a programming error, not a request.
 
 | Outcome | State changes | When |
 | --- | --- | --- |
 | `ENROLLED` | yes | Seat free and eligible |
 | `WAITLISTED` | yes | Full and eligible |
-| `DROPPED` | yes | Was enrolled; `promoted` names who took the seat, if anyone |
+| `DROPPED` | yes | Was enrolled; `promoted` lists who took a seat, if anyone |
 | `ALREADY_ENROLLED` / `ALREADY_WAITLISTED` | no | Duplicate request [A5] |
 | `PREREQUISITE_NOT_MET` | no | Missing courses listed in `message` [A4] |
 | `NOT_ENROLLED` | no | Drop of a learner not enrolled, including a repeated drop [A6] |

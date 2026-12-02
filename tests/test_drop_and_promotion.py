@@ -11,7 +11,7 @@ def test_drop_with_empty_waitlist_opens_a_seat(offering):
     offering.enroll("alice")
     result = offering.drop("alice")
     assert result.outcome is Outcome.DROPPED
-    assert result.promoted is None
+    assert result.promoted == ()
     assert offering.snapshot().enrolled == ()
 
 
@@ -19,7 +19,7 @@ def test_drop_with_empty_waitlist_opens_a_seat(offering):
 def test_drop_promotes_earliest_waitlisted_learner(offering):
     full = fill(offering)
     result = full.drop("bob")
-    assert result.promoted == "carol"
+    assert result.promoted == ("carol",)
     assert full.snapshot().enrolled == ("alice", "carol")
     assert full.snapshot().waitlist == ("dave", "erin")
 
@@ -28,7 +28,7 @@ def test_drop_promotes_earliest_waitlisted_learner(offering):
 def test_successive_drops_promote_in_fifo_order(offering):
     full = fill(offering)
     promoted = [full.drop(n).promoted for n in ("alice", "bob", "carol")]
-    assert promoted == ["carol", "dave", "erin"]
+    assert promoted == [("carol",), ("dave",), ("erin",)]
 
 
 @pytest.mark.ac3
@@ -46,7 +46,7 @@ def test_ineligible_learner_at_front_is_skipped_and_keeps_place(records, offerin
     full = fill(offering)
     records.revoke("carol", "CS101")
     result = full.drop("alice")
-    assert result.promoted == "dave"
+    assert result.promoted == ("dave",)
     assert full.snapshot().waitlist == ("carol", "erin")
     skips = [e for e in full.events() if e.kind == "SKIPPED_INELIGIBLE"]
     assert [(e.learner_id, e.detail) for e in skips] == [("carol", "missing CS101")]
@@ -58,7 +58,7 @@ def test_kept_learner_is_promoted_first_once_eligible_again(records, offering):
     records.revoke("carol", "CS101")
     full.drop("alice")  # dave promoted, carol kept at front
     records.grant("carol", "CS101")
-    assert full.drop("bob").promoted == "carol"
+    assert full.drop("bob").promoted == ("carol",)
 
 
 @pytest.mark.ac4
@@ -67,7 +67,7 @@ def test_seat_stays_open_when_everyone_waiting_is_ineligible(records, offering):
     for name in ("carol", "dave", "erin"):
         records.revoke(name, "CS101")
     result = full.drop("alice")
-    assert result.promoted is None
+    assert result.promoted == ()
     snap = full.snapshot()
     assert snap.enrolled == ("bob",)
     assert snap.waitlist == ("carol", "dave", "erin")
@@ -92,3 +92,32 @@ def test_waiting_ineligible_learner_asking_again_keeps_position(records, offerin
     result = full.enroll("dave")
     assert result.outcome is Outcome.ALREADY_WAITLISTED
     assert result.position == 2
+
+
+@pytest.mark.ac3
+def test_drop_reports_every_learner_it_promotes_including_one_owed(records, offering):
+    # Step 8 finding B1. carol and dave wait while ineligible, so alice's seat stays open.
+    for name in ("alice", "bob", "carol", "dave"):
+        offering.enroll(name)
+    for name in ("carol", "dave"):
+        records.revoke(name, "CS101")
+    offering.drop("alice")
+    for name in ("carol", "dave"):
+        records.grant(name, "CS101")
+    result = offering.drop("bob")  # carol takes the open seat, dave takes bob's
+    assert result.promoted == ("carol", "dave")
+    assert result.message == "bob dropped CS201. carol, dave promoted from the waitlist."
+
+
+@pytest.mark.ac3
+def test_enroll_reports_a_promotion_it_triggered(records, offering):
+    # Step 8 finding B1, on the enroll path.
+    for name in ("alice", "bob", "carol"):
+        offering.enroll(name)
+    records.revoke("carol", "CS101")
+    offering.drop("alice")  # seat stays open
+    records.grant("carol", "CS101")
+    result = offering.enroll("dave")
+    assert result.outcome is Outcome.WAITLISTED
+    assert result.promoted == ("carol",)
+    assert result.message.endswith(" carol promoted from the waitlist.")

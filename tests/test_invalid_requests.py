@@ -44,7 +44,7 @@ def test_repeated_drop_is_rejected_and_promotes_nobody_else(offering):
     before = _state(full)
     result = full.drop("alice")
     assert result.outcome is Outcome.NOT_ENROLLED
-    assert result.promoted is None
+    assert result.promoted == ()
     assert _state(full) == before
 
 

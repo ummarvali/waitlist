@@ -107,7 +107,7 @@ def test_same_drop_sent_concurrently_drops_and_promotes_once(records, make_offer
     results = run_together([lambda: offering.drop(ids[0])] * 20)
 
     assert [r.outcome for r in results].count(Outcome.DROPPED) == 1
-    assert [r.promoted for r in results if r.promoted] == [ids[2]]
+    assert [r.promoted for r in results if r.promoted] == [(ids[2],)]
     assert offering.snapshot().waitlist == (ids[3],)
     offering.check_invariants()
 

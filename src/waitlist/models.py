@@ -25,7 +25,7 @@ class Result:
     learner_id: str | None
     message: str
     position: int | None = None
-    promoted: str | None = None
+    promoted: tuple[str, ...] = ()  # everyone this request promoted, in order
 
 
 @dataclass(frozen=True)
