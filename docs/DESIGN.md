@@ -38,9 +38,10 @@ State inside `CourseOffering`:
 
 Every command returns `Result(outcome, learner_id, message, position?, promoted)` and
 never raises for bad input [A10]. `promoted` lists, in order, every learner the request
-moved off the waitlist, including a promotion owed from before it (section 4); the message
-names them too. It is empty when nobody was promoted. Constructor misuse (capacity < 1, blank course id)
-raises `ValueError`, since that is a programming error, not a request.
+moved off the waitlist, including a promotion owed from before it (section 4); the
+message names them too. It is empty when nobody was promoted. Constructor misuse
+(capacity < 1, blank course id, prerequisites given as one string instead of a
+collection) raises `ValueError`, since that is a programming error, not a request.
 
 | Outcome | State changes | When |
 | --- | --- | --- |

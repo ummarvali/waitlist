@@ -34,6 +34,8 @@ class CourseOffering:
             raise ValueError("course_id must be a non-empty string")
         if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 1:
             raise ValueError("capacity must be a positive integer")
+        if isinstance(prerequisites, str):  # a str is iterable: "CS101" would mean C, S, 1, 0
+            raise ValueError("prerequisites must be a collection of course ids, not one string")
         prereqs = [_clean_id(p) for p in prerequisites]
         if any(p is None for p in prereqs):
             raise ValueError("prerequisites must be non-empty strings")

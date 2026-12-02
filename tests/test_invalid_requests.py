@@ -77,3 +77,10 @@ def test_invalid_capacity_is_refused(capacity):
 def test_blank_course_id_is_refused():
     with pytest.raises(ValueError):
         CourseOffering("  ", 2, FakeRecords())
+
+
+@pytest.mark.ac5
+def test_a_single_string_as_prerequisites_is_refused(records):
+    # Step 8 finding B4: "CS101" would otherwise become the prerequisites C, S, 1 and 0.
+    with pytest.raises(ValueError, match="prerequisites"):
+        CourseOffering("CS201", 1, records, "CS101")
