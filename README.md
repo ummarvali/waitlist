@@ -12,8 +12,10 @@ for the "Course Waitlist" AI-assisted engineering assessment.
   over for that seat but keeps their place, and is checked again at the next promotion.
 
 Design and policies: [docs/DESIGN.md](docs/DESIGN.md). Brief checklist:
-[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). How AI was used, step by step:
-[docs/AI_USAGE.md](docs/AI_USAGE.md).
+[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), with evidence per sentence in
+[docs/TRACEABILITY.md](docs/TRACEABILITY.md). How AI was used, step by step:
+[docs/AI_USAGE.md](docs/AI_USAGE.md). Known limits and risks:
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Setup
 
@@ -140,8 +142,10 @@ tests/
 examples/
   demo.txt, demo.expected.txt   CLI walkthrough and its exact output
 docs/
-  REQUIREMENTS.md   every sentence of the brief, with its type and evidence
+  REQUIREMENTS.md   every sentence of the brief, quoted, with its type
+  TRACEABILITY.md   each sentence of the brief mapped to its evidence
   DESIGN.md         decisions, invariants, promotion rule, concurrency
   AI_USAGE.md       prompts, responses, eval gates and decisions, step by step
+  LIMITATIONS.md    limitations and follow-up risks
 .github/workflows/ci.yml   tests on Python 3.10-3.13 (Linux), Windows and macOS; ruff; mypy; CLI smoke test
 ```

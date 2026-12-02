@@ -6,11 +6,36 @@ typos and unfilled placeholders included.
 **Tool:** Claude (Anthropic) in a Claude project thread, with a cloud workspace that can
 read the brief, run Python and push to this repository.
 
-**Disclosure:** the sequence of prompts used here (P0 working agreement, then one prompt per
-step with an eval gate) was planned with AI help before this session started. The
-candidate sends each prompt, reviews each gate, and makes every decision.
+**Disclosure:** the prompts used here (P0 working agreement, then one prompt per step with
+an eval gate) come from a prompt playbook that the AI drafted with the candidate before
+this session started. Before that, the candidate built a first attempt at the same task
+with AI in a separate repository; this repository was rebuilt from an empty README through
+the prompts below. The candidate sent each prompt, with the edits and gaps shown below,
+and made the decisions recorded as theirs. Every gate below was run by the AI; the
+candidate's own checks go in the last section.
+
+**How to read this file:** the summary table gives each step at a glance. The log below it
+has each prompt verbatim, typos and unfilled placeholders included, then the AI's response,
+the gate evidence and the candidate's response. Messages that were not step prompts are
+listed after the log.
 
 **Sensitive data:** none. Prompts contain only the brief and this repository.
+
+## Summary
+
+| Step | Prompt | What the AI produced | Accepted, edited or rejected | Files informed | Gate evidence |
+| --- | --- | --- | --- | --- | --- |
+| 0 | P0 working agreement | Confirmation of the 7 rules | Accepted | none | n/a |
+| 1 | P1 requirements (its last line was suggested by the AI) | 43-row checklist, 10 ambiguities, 9-step plan | Accepted without comments | `docs/REQUIREMENTS.md` | 43 of 43 quotes found verbatim in the brief |
+| 2 | P2 design (third attempt) | Design spec; recommended skip and **remove** | **Edited:** candidate chose skip and **keep** (A1). A3-A10 left as AI recommendations, pending confirmation | `docs/DESIGN.md` | Six brief topics each have a section |
+| 3 | P3 tests first | 36 failing tests, stubs | Accepted without comments. AI rejected its own first attempt (setup errors) | `tests/`, `src/waitlist/models.py` | 36 failed, 0 errors |
+| 4 | P4 implementation | `CourseOffering` with skip-and-keep fill | Accepted without comments | `src/waitlist/service.py`, `DESIGN.md` §3-4 | 36 passed; ruff, mypy clean |
+| 5 | P5 concurrency | Lock plus 4 tests | Accepted without comments. AI rejected its own first tests (passed without the lock) | `service.py`, `tests/test_concurrency.py` | Lock removed: 2 tests fail every run, for enroll and for drop |
+| 6 | P6 mutation evals | 10 mutants | Accepted without comments | `docs/AI_USAGE.md` only | 10 of 10 caught |
+| 7 | P7 CLI, README, CI | CLI, README, workflow | Accepted without comments, including the AI's call that a duplicate enroll is CLI success | `cli.py`, `README.md`, `.github/workflows/ci.yml`, `examples/` | Fresh clone; CI 7 of 7 green |
+| 8 | P8 audit | Self-audit: 6 bugs, score 7.9 | Candidate accepted B1-B4 and **rejected B5 and B6**, following the AI's recommendation and reasons | none (no file changes) | `git status` clean |
+| 9 | P9 fixes (second attempt) | Test-first fixes for B1-B4 | Accepted without comments | `service.py`, `models.py`, `DESIGN.md`, tests | Each new test failed first; all gates pass after each fix; CI green |
+| 10 | P10 deliverables | This file, `LIMITATIONS.md`, `TRACEABILITY.md` | Pending the candidate's review | `docs/` | see P10 |
 
 ## Log
 
@@ -78,8 +103,29 @@ step 2; `[name]` was left unfilled in the prompt.
 
 ### P2: Decisions and design spec (17:07 UTC, third attempt)
 
-Attempts at 16:55 and 17:07 UTC contained the template placeholder on the Decisions line
-and were not executed (rule 5: decisions are the candidate's). The executed prompt:
+The first two attempts, at 16:55 and 17:07 UTC, were identical and were not executed
+(rule 5: decisions are the candidate's), because the Decisions line was still the
+template:
+
+```text
+Decisions: [e.g. prerequisite = all listed courses completed; ineligible at the front of
+the queue = skip and remove / skip and keep, because ...]. Language: Python 3.10+, pytest.
+Task: Write docs/DESIGN.md covering exactly the brief's six topics: service boundary,
+data/API design, enrollment and capacity invariants, waitlist-promotion rule,
+concurrency/persistence approach, key assumptions and trade-offs.
+Constraints: At most 2 pages. Every invariant must be checkable in code. Name how the
+design would map to a database transaction, but do not build one. No code yet.
+Done when: Each of the six topics has its own section, and every decision above appears.
+Output: Commit DESIGN.md on branch feature/waitlist, show me the file, then stop.
+```
+
+Between them, at 16:59 UTC,
+the candidate asked: "please suggest what should i select .? as part of decision.?..so that
+i will pass that in prompt for record". The AI recommended its option for all ten
+ambiguities, including **skip and remove** for A1, and offered a filled-in Decisions line;
+the candidate did not use it. At 17:07 the AI also posted a choice card (recommended: all
+ten AI options). The candidate answered by sending the prompt below, and the AI closed
+the card as "skip and keep". The executed prompt:
 
 ```text
 Decisions: [e.g. prerequisite = all listed courses completed; ineligible at the front of
@@ -93,15 +139,18 @@ Done when: Each of the six topics has its own section, and every decision above 
 Output: Commit DESIGN.md on branch feature/waitlist, show me the file, then stop.
 ```
 
-**Candidate's decisions:** A1 = skip and **keep** (overruling the AI's recommendation of
-skip and remove); A2 = all listed prerequisite courses completed. A3-A10 were not stated,
-so DESIGN.md applies the AI's recommendations for them and marks each "pending
-confirmation".
+**Candidate's decisions:** A1 = skip and **keep** ("=keep" typed into the template,
+against the AI's recommendation of skip and remove; the "because" was left blank). A2 =
+all listed prerequisite courses completed, taken from the bracketed example text the
+candidate left in place. A3-A10 were not stated, so DESIGN.md applies the AI's
+recommendations for them and marks each "pending confirmation".
 **Response:** wrote [DESIGN.md](DESIGN.md). Consequences of skip-and-keep that the AI
 worked through: invariant 4 becomes "no open seat while an *eligible* learner waits"
 rather than "no open seat while anyone waits"; promotion ("fill") must also run before
 every enroll, so a waiter who regains eligibility gets a free seat before a newcomer.
-**Gate:** see step 2 gate in the thread; result recorded below once reviewed.
+**Gate** (reported in the thread at the time; copied here at step 10): each of the six
+brief topics has its own section (§1-§6); A1 and A2 appear in the decisions table and are
+carried through §3, §4 and §6; 1,085 words, about 2 pages. Commit `d03f836`, no code.
 
 **Candidate's response to step 2:** no review comments; proceeded to P3. A3-A10 not yet
 confirmed.
@@ -199,12 +248,12 @@ reason is explained in the test module's docstring.
 
 | Version | Lock | Runs | Result |
 | --- | --- | --- | --- |
-| v1 | present | 10 | 4 passed, every run |
-| v1 | removed from `enroll` | 10 | 4 passed, every run (too weak) |
-| v1 | removed from `drop` | 10 | 4 passed, every run (too weak) |
-| v2 | present | 10 | 4 passed, every run (full suite: 39 passed, 10 of 10) |
-| v2 | removed from `enroll` | 10 | 2 failed every run: same-learner and mixed tests |
-| v2 | removed from `drop` | 10 | 2 failed every run: same-drop and mixed tests |
+| first tests | present | 10 | 4 passed, every run |
+| first tests | removed from `enroll` | 10 | 4 passed, every run (too weak) |
+| first tests | removed from `drop` | 10 | 4 passed, every run (too weak) |
+| strengthened | present | 10 | 4 passed, every run (full suite: 39 passed, 10 of 10) |
+| strengthened | removed from `enroll` | 10 | 2 failed every run: same-learner and mixed tests |
+| strengthened | removed from `drop` | 10 | 2 failed every run: same-drop and mixed tests |
 
 **Gate:** (a) pass and (b) pass. The service file was restored byte for byte after the
 experiments (`cmp` check). ruff and `mypy --strict` are clean.
@@ -352,9 +401,22 @@ AI noted it was auditing its own code, so this is a self-audit, not an independe
 
 ### P9: Fix accepted findings (17:37 UTC, second attempt)
 
-The first attempt at 17:32 UTC contained the template placeholders for the accepted and
-rejected findings and was not executed (rule 5). The AI posted a recommendation per
-finding; the candidate then sent:
+The first attempt, at 17:32 UTC, still had the template placeholders and was not executed
+(rule 5):
+
+```text
+Task: Fix findings [list the IDs you accept from step 8], and nothing else. I reject
+[IDs] because [reason].
+Rules: For each finding, first write a test that fails on the current code, then fix it.
+Update every doc that describes changed behaviour. Run all gates after each fix and stop if
+one fails.
+Output: A table of finding, test added, files changed and before/after result. Push. Stop.
+```
+
+The AI replied with a recommendation per finding: accept B1-B4, reject B5 and B6, with a
+reason for each. At 17:34 the candidate asked "should i now run the prompt 10 now"; the
+AI said no, and gave an example first line: "Task: Fix findings B1, B2, B3, B4, and nothing
+else. I reject B5, B6 because *(your reason in your own words)*." The candidate then sent:
 
 ```text
 Task: Fix findings B1, B2, B3, B4, and nothing else. I reject B5, B6 because B5 is Fixing it needs an event from the records system, which is outside the brief. It's a documented skip-and-keep trade-off, so it goes in LIMITATIONS at step 10 and B6 is It's an infrastructure failure, not a bad request. Raising is right, state stays intact, and it's a limitation
@@ -364,8 +426,8 @@ one fails.
 Output: A table of finding, test added, files changed and before/after result. Push. Stop.
 ```
 
-**Candidate's decisions:** accept B1-B4; reject B5 and B6. The reasons match the AI's
-recommendation in the thread.
+**Candidate's decisions:** accept B1-B4; reject B5 and B6. The IDs follow the AI's
+example line, and both reasons are the AI's recommendation wording from 17:32 pasted in.
 
 **Response:** one commit per finding. In each, the new test was run against the unchanged
 code and failed, then the fix was made and all gates were run: pytest, ruff check, ruff
@@ -386,3 +448,62 @@ tuple, so 8 existing assertions changed from `"carol"` / `None` to `("carol",)` 
 (in `test_drop_and_promotion.py`, `test_invalid_requests.py` and `test_concurrency.py`).
 Their expectations are otherwise unchanged.
 **Unchanged:** CLI output for the README demo (diff identical), README.
+
+**Candidate's response to step 9:** no review comments; proceeded to P10.
+
+### P10: Deliverables (17:42 UTC)
+
+```text
+Task: Assemble the deliverables from this session's real history:
+- docs/AI_USAGE.md: every prompt I sent, verbatim, with a summary of your response, what I
+  accepted, edited or rejected, the files it informed, and the gate evidence.
+- docs/LIMITATIONS.md: limitations and follow-up risks found within scope.
+- docs/TRACEABILITY.md: each sentence of the brief mapped to its evidence.
+Leave a section in AI_USAGE.md headed "Candidate's own verification" empty for me.
+Constraints: Record only what actually happened. Do not polish my prompts.
+Output: Push, give me the PR link, stop.
+```
+
+**Response:**
+- This file: added the disclosure of the earlier attempt, the summary table, the
+  verbatim P2 and P9 attempts that were not executed, the list of non-prompt messages
+  below, and this section. Two corrections to earlier entries, both made to match the
+  session history:
+  - P2 now says A2 came from the template's example text and that the "because" was left
+    blank, gives the step 2 gate result, which had been reported only in the thread, and
+    shows the not-executed attempt in full.
+  - P9 now shows the not-executed attempt and says that the accepted IDs and the reasons
+    came from the AI's recommendation.
+  - The P5 table's "v1/v2" labels became "first tests/strengthened" so they are not
+    confused with the earlier repository.
+- `docs/LIMITATIONS.md`: 16 items, including B5 and B6 with the candidate's reasons for
+  not fixing them, the unconfirmed decisions A3-A10, and that every gate so far was run by
+  the AI.
+- `docs/TRACEABILITY.md`: the 43 brief sentences with status and evidence. 36 are Met,
+  3 Partial (PS-2, CE-5, CE-8), 2 need the candidate (OBJ-2, CE-4), 1 is n/a (TB-1) and 1
+  was not supplied (TB-3). `REQUIREMENTS.md` now points to it instead of carrying an empty
+  Evidence column. README links both new files.
+
+**Gate:**
+- A script compared each prompt saved during the session with this file. All executed
+  prompts and all not-executed attempts appear verbatim.
+- All 28 test names cited in TRACEABILITY.md exist in the collected suite, and its 43 IDs
+  match REQUIREMENTS.md in order.
+- 56 tests pass; ruff, mypy and the CLI demo diff are unchanged.
+
+## Messages that were not step prompts
+
+Sent in the thread from the creation of this repository onwards, verbatim. Earlier
+messages planned the prompt sequence (see the disclosure) and are not listed.
+
+| Time (UTC) | Message | What happened |
+| --- | --- | --- |
+| 16:44 | "https://github.com/ummarvali/waitlist ..this is the code ..how do you i add the claud" | AI explained how to give it access to the repository |
+| 16:46 | "connected ....should i give the prompt you given here...?" | AI said yes, starting with P0, and to replace `[name]` in P1 with `waitlist` (it was left unfilled) |
+| 16:49 | "before the first prompt is where all the specififcation as md file in git .?" | AI said the specification would be written into the repository by P1 and P2, not before, and advised against committing the brief PDF to a public repository. It suggested adding a line to P1; the candidate added it word for word: "Also save the checklist as docs/REQUIREMENTS.md on branch feature/waitlist and commit it." |
+| 16:51 | "Checklist quotes every line of the brief; open questions listed; no code" | This was the step 1 gate text from the plan, pasted instead of P0. AI pointed this out; nothing was executed |
+| 16:59 | "please suggest what should i select .? as part of decision.?..so that i will pass that in prompt for record" | See P2: AI recommended its options, including skip and remove |
+| 17:02 | P1 sent again, unchanged | Not re-executed; step 1 was already done |
+| 17:34 | "should i now run the prompt 10 now" | AI said no: P9 had not run, because its placeholders were unfilled |
+
+## Candidate's own verification
