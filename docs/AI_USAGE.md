@@ -102,3 +102,37 @@ worked through: invariant 4 becomes "no open seat while an *eligible* learner wa
 rather than "no open seat while anyone waits"; promotion ("fill") must also run before
 every enroll, so a waiter who regains eligibility gets a free seat before a newcomer.
 **Gate:** see step 2 gate in the thread; result recorded below once reviewed.
+
+**Candidate's response to step 2:** no review comments; proceeded to P3. A3-A10 not yet
+confirmed.
+
+### P3: Tests first (17:09 UTC)
+
+```text
+Task: Write the test suite before any implementation, from docs/DESIGN.md and the brief's
+acceptance criteria 1-6.
+Rules:
+- Tag every test with a pytest marker ac1..ac6 for the criterion it proves.
+- Cover at least: available capacity, full capacity, duplicate enroll, duplicate waitlist
+  request, FIFO promotion, prerequisite failure, invalid ids, repeated drop, the
+  ineligible-at-front policy, and that rejected requests leave state unchanged.
+- Add a check_invariants() expectation that runs after every test.
+- Create only empty stubs in src/ so the tests import.
+Eval gate: Run pytest. Every test must FAIL, and fail on behaviour, not on import errors.
+Output: A table of test name, criterion and failure reason. Commit, then stop.
+```
+
+**Response:** 29 test functions (36 cases) across `ac1`-`ac6`; interface stubs in
+`src/waitlist/` (data types complete, every service method raises `NotImplementedError`);
+a `FakeRecords` test double for learner records; the invariant check runs in fixture
+teardown after every test.
+**AI's first attempt, rejected by the AI's own gate run:** the shared "full course" setup
+was a fixture, so the stub made 51 tests *error* during setup instead of failing. Moved
+that setup into a helper called inside each test, and limited the teardown invariant check
+to tests whose body passed (otherwise every failure was also reported as a teardown error).
+**Gate:** `pytest` → `36 failed, 0 passed, 0 errors`. No import errors. Reasons: 30
+`NotImplementedError` from the stubbed service, 5 `DID NOT RAISE ValueError`
+(constructor validation missing), 1 assertion (`0 == 5` in the concurrency test).
+**Limitation flagged:** 30 of 36 tests stop at the stub before reaching their own
+assertions, so this gate shows they are wired up, not that each assertion is right. Step 6
+(planted bugs) is where the assertions themselves are tested.

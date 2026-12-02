@@ -1,0 +1,28 @@
+[project]
+name = "waitlist"
+version = "0.1.0"
+description = "Enrollment, drop and FIFO waitlist promotion for one course offering"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "ac1: enrollment succeeds with capacity and prerequisite met",
+    "ac2: full course waitlists once; duplicates create no records",
+    "ac3: drop opens a seat and promotes the earliest eligible learner",
+    "ac4: ineligible learner never enrolled or promoted; policy applied consistently",
+    "ac5: invalid requests and duplicate drops are clear and corrupt nothing",
+    "ac6: concurrency",
+]
