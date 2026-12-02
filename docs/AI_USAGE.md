@@ -210,3 +210,40 @@ reason is explained in the test module's docstring.
 experiments (`cmp` check). ruff and `mypy --strict` are clean.
 **Noted:** "many threads into few seats" alone does not catch a missing lock, because
 there is no lookup between the capacity check and the write. The other tests cover it.
+
+**Candidate's response to step 5:** no review comments; proceeded to P6.
+
+### P6: Mutation evals (17:19 UTC)
+
+```text
+Task: Check that the tests catch real bugs.
+Plant at least 8 single-line bugs in the service, one at a time: LIFO instead of FIFO,
+capacity off by one, no duplicate check, no prerequisite check, no re-check at promotion,
+no promotion on drop, repeated drop allowed, the opposite skip policy.
+For each: run the suite, record failed/passed, restore the file.
+Eval gate: Every mutant is caught. For any survivor, add a test until it is caught.
+Output: A table of mutant, line, result. Confirm git diff is clean afterwards. Stop.
+```
+
+**Response:** 10 single-line mutants of `src/waitlist/service.py` (the 8 requested plus
+"no duplicate-waitlist check" and "no fill before enroll"). Each was applied by a script,
+the full suite run, and the original file written back.
+
+| Mutant | Line | Result |
+| --- | --- | --- |
+| M1 LIFO instead of FIFO | 167 | caught: 7 failed |
+| M2 capacity off by one (`<=`) | 78 | caught: 14 failed, 9 errors |
+| M3 no duplicate-enroll check | 68 | caught: 4 failed |
+| M4 no duplicate-waitlist check | 70 | caught: 3 failed |
+| M5 no prerequisite check on enroll | 76 | caught: 4 failed |
+| M6 no eligibility re-check at promotion | 167 | caught: 4 failed |
+| M7 no promotion on drop | 101 | caught: 8 failed |
+| M8 repeated drop allowed | 97 | caught: 3 failed |
+| M9 opposite policy (skip and remove) | 175 | caught: 2 failed |
+| M10 no fill before enroll | 66 | caught: 1 failed |
+
+**Gate:** 10 of 10 caught, no survivors, so no tests added. `cmp` confirms the service
+file is byte-identical to before; `git diff` was empty before this log entry.
+**Weak spots noted (not gate failures):** M10 is caught by a single test
+(`test_waiter_who_regains_eligibility_beats_newcomer_to_free_seat`) and M9 by two. These
+are the policy-specific behaviours, so they are worth a second test each if time allows.
