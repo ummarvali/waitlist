@@ -23,7 +23,7 @@ the only test dependency.
 ```bash
 git clone https://github.com/ummarvali/waitlist.git
 cd waitlist
-python3 -m venv .venv
+python3 -m venv .venv              # Windows: py -m venv .venv
 source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"  # pytest, plus the pinned ruff and mypy used in CI
 ```
