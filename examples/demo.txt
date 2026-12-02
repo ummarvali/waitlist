@@ -1,0 +1,18 @@
+# Course CS201 has 2 seats and requires CS101.
+learner alice CS101
+learner bob CS101
+learner carol CS101
+learner dave CS101
+learner nina
+enroll alice
+enroll bob
+enroll carol      # full: carol is #1 on the waitlist
+enroll dave       # dave is #2
+enroll nina       # rejected: nina has not completed CS101
+learner carol     # carol's CS101 is withdrawn while she waits
+drop alice        # carol is skipped but keeps her place; dave takes the seat
+show
+learner carol CS101
+drop bob          # carol is eligible again and takes the next seat
+show
+events
