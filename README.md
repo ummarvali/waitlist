@@ -138,6 +138,7 @@ tests/
   test_drop_and_promotion.py    ac3, ac4 (skip and keep)
   test_invalid_requests.py      ac5
   test_concurrency.py           ac6
+  test_invariants.py            randomized runs checked against a model; invariant checker
   test_cli.py                   CLI output, exit codes, and this README's example
 examples/
   demo.txt, demo.expected.txt   CLI walkthrough and its exact output

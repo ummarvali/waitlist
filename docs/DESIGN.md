@@ -110,8 +110,11 @@ inside the same transaction as the drop or enroll that triggered it.
 | Result codes [A10] | Exceptions | "Return clear results"; callers must handle every case |
 | One coarse lock [A8] | Fine-grained locks | Tiny critical sections; correctness is easy to argue |
 
-Assumptions: learner ids and course ids are case-sensitive strings with surrounding
-whitespace ignored, for prerequisites and for completed courses from the records alike;
-eligibility can change only through the learner records, which the service reads but does
-not own; there is no event that tells the service a learner's record changed, so a seat
-freed while everyone waiting is ineligible stays free until the next enroll or drop.
+Assumptions: "a learner may enroll only once" means one active record per learner, either
+a seat or a waitlist place; a learner who drops may enroll again and is treated as a new
+request, so a full course puts them at the back of the waitlist. Learner ids and course
+ids are case-sensitive strings with surrounding whitespace ignored, for prerequisites and
+for completed courses from the records alike; eligibility can change only through the
+learner records, which the service reads but does not own; there is no event that tells
+the service a learner's record changed, so a seat freed while everyone waiting is
+ineligible stays free until the next enroll or drop.

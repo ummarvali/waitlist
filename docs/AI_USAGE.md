@@ -35,7 +35,8 @@ listed after the log.
 | 7 | P7 CLI, README, CI | CLI, README, workflow | Accepted without comments, including the AI's call that a duplicate enroll is CLI success | `cli.py`, `README.md`, `.github/workflows/ci.yml`, `examples/` | Fresh clone; CI 7 of 7 green |
 | 8 | P8 audit | Self-audit: 6 bugs, score 7.9 | Candidate accepted B1-B4 and **rejected B5 and B6**, following the AI's recommendation and reasons | none (no file changes) | `git status` clean |
 | 9 | P9 fixes (second attempt) | Test-first fixes for B1-B4 | Accepted without comments | `service.py`, `models.py`, `DESIGN.md`, tests | Each new test failed first; all gates pass after each fix; CI green |
-| 10 | P10 deliverables | This file, `LIMITATIONS.md`, `TRACEABILITY.md` | Pending the candidate's review | `docs/` | see P10 |
+| 10 | P10 deliverables | This file, `LIMITATIONS.md`, `TRACEABILITY.md` | Accepted without comments | `docs/` | see P10 |
+| 11 | P11 "fix all the things" | Re-enrolment documented and tested; randomized model test; checker tests; mutants re-run | Pending the candidate's review | `tests/test_invariants.py`, `tests/test_enroll.py`, `DESIGN.md` §6, `LIMITATIONS.md`, `TRACEABILITY.md`, README | 64 passed; 10 of 10 mutants caught, each by at least 3 tests |
 
 ## Log
 
@@ -493,7 +494,7 @@ Output: Push, give me the PR link, stop.
 
 ## Messages that were not step prompts
 
-Sent in the thread from the creation of this repository onwards, verbatim. Earlier
+Sent in the thread from the creation of this repository until P10, verbatim. Earlier
 messages planned the prompt sequence (see the disclosure) and are not listed.
 
 | Time (UTC) | Message | What happened |
@@ -505,5 +506,57 @@ messages planned the prompt sequence (see the disclosure) and are not listed.
 | 16:59 | "please suggest what should i select .? as part of decision.?..so that i will pass that in prompt for record" | See P2: AI recommended its options, including skip and remove |
 | 17:02 | P1 sent again, unchanged | Not re-executed; step 1 was already done |
 | 17:34 | "should i now run the prompt 10 now" | AI said no: P9 had not run, because its placeholders were unfilled |
+
+**Candidate's response to step 10:** no review comments. P11 followed.
+
+### P11: Close remaining gaps (17:58 UTC)
+
+```text
+fix all the things and score it out of 10
+```
+
+**Scope taken:** the gaps the AI could close itself from the latest review. It did not
+fill in the "Candidate's own verification" section, confirm decisions A3-A10, or merge
+the pull request, because those are the candidate's to do.
+
+**Response:**
+- **PS-2, "a learner may enroll only once":** DESIGN.md §6 now states the reading (one
+  active record per learner; a learner who drops may enroll again, at the back of a full
+  course's queue). New test `test_learner_who_dropped_can_enroll_again_and_joins_the_back`
+  documents the existing behaviour, so it passed when added.
+- **New `tests/test_invariants.py`:**
+  - `test_random_sequences_match_a_simple_model_and_keep_invariants` runs 300 seeded
+    sequences of 60 random enrolls, drops and eligibility changes. It compares the service
+    after every step with a separate simple model: who is enrolled, the exact queue, and
+    that each request promotes exactly the first eligible waiters, one per free seat.
+  - `test_checker_detects_each_kind_of_corruption` corrupts state five ways and checks that
+    `check_invariants()` names each one.
+- **The first version of the random test missed M9 and M10.** It checked promotions
+  against the service's own queue, so skip and remove looked consistent, and eligibility
+  changes rarely hit waiting learners. The fixes were to keep a separate model of the queue
+  and to aim most eligibility changes at learners who are waiting. In the same re-run, the
+  AI's first rewrite of M8 changed no behaviour, so nothing could catch it; it was
+  rewritten to remove the "not enrolled" check, as at step 6.
+- **The second version then failed on correct code.** After an eligibility change, a
+  request with an invalid or unknown id is rejected before fill runs, so a seat can stay
+  open (LIMITATIONS 1). The test now checks invariants only after validated requests,
+  with a comment saying why.
+
+**Gate:** 64 passed; ruff, ruff format, mypy and the CLI demo diff pass. The 10 mutants
+from step 6, re-run against the new suite by a script that restored `service.py`
+afterwards (`cmp` identical):
+
+| Mutant | Step 6 | Step 11 | Random model test |
+| --- | --- | --- | --- |
+| M1 LIFO | 7 failed | 11 failed | caught |
+| M2 capacity `<=` | 14 failed, 9 errors | 22 failed, 9 errors | caught |
+| M3 no duplicate-enroll check | 4 | 6 | caught |
+| M4 no duplicate-waitlist check | 3 | 4 | caught |
+| M5 no prerequisite check | 4 | 6 | caught |
+| M6 no re-check at promotion | 4 | 8 | caught |
+| M7 no promotion on drop | 8 | 9 failed, 1 error | caught |
+| M8 repeated drop allowed | 3 | 6 | caught |
+| M9 skip and remove | 2 | 4 | caught |
+| M10 no fill before enroll | 1 | 3 | caught |
 
 ## Candidate's own verification

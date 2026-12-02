@@ -96,3 +96,14 @@ def test_course_ids_from_records_are_trimmed_like_prerequisites(records, offerin
     # Step 8 finding B3: " CS101 " and "CS101" are the same course on both sides.
     records.add("yan", [" CS101 "])
     assert offering.enroll("yan").outcome is Outcome.ENROLLED
+
+
+@pytest.mark.ac2
+def test_learner_who_dropped_can_enroll_again_and_joins_the_back(offering):
+    # "A learner may enroll only once" is read as one active record at a time (DESIGN §6).
+    full = fill(offering)
+    full.drop("alice")  # carol promoted
+    result = full.enroll("alice")
+    assert result.outcome is Outcome.WAITLISTED
+    assert full.snapshot().waitlist == ("dave", "erin", "alice")
+    assert full.snapshot().enrolled.count("alice") == 0
