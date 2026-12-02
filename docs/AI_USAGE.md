@@ -247,3 +247,62 @@ file is byte-identical to before; `git diff` was empty before this log entry.
 **Weak spots noted (not gate failures):** M10 is caught by a single test
 (`test_waiter_who_regains_eligibility_beats_newcomer_to_free_seat`) and M9 by two. These
 are the policy-specific behaviours, so they are worth a second test each if time allows.
+
+**Candidate's response to step 6:** no review comments; proceeded to P7.
+
+### P7: CLI, README and CI (17:22 UTC)
+
+```text
+Task:
+1. Add a minimal stdin CLI over the service for manual runs, with exit codes 0/1/2.
+2. Write README.md: what it is, setup, test commands (including pytest -m acN), CLI
+   example with its expected output, project layout.
+3. Add GitHub Actions: tests on Python 3.10-3.13 on Linux, plus Windows and macOS; ruff;
+   mypy; a CLI smoke test.
+Eval gate: Clone the repo fresh into an empty directory, follow the README literally, and
+report any step that does not work exactly as written. Push and confirm CI is green.
+Output: Fresh-clone transcript and CI link. Stop.
+```
+
+**Response:**
+- `src/waitlist/cli.py` and `__main__.py` (`python -m waitlist`): commands `learner`,
+  `enroll`, `drop`, `show`, `events` on stdin, with `--capacity`, `--prereq`, `--course`.
+  Exit 0 if every request succeeded, 1 if any enroll or drop was rejected, 2 for bad
+  options or a line that is not a command. **Decision made by the AI, open for review:** a
+  duplicate enroll (`ALREADY_ENROLLED` / `ALREADY_WAITLISTED`) counts as success, following
+  A5 "harmless repeat". A small in-memory learner directory lives in the CLI module.
+- `examples/demo.txt` walks through enroll, waitlist, a prerequisite rejection and skip and
+  keep; `examples/demo.expected.txt` is its exact output.
+- `tests/test_cli.py` (12 tests): the demo matches the expected file, **the README contains
+  that expected output verbatim** (so the README example cannot drift), and every exit
+  code. Suite: 51 passed.
+- README: purpose and policy, setup, `pytest -m acN` with a marker table, static checks,
+  CLI commands, exit codes, the example with its output, layout.
+- `.github/workflows/ci.yml`: pytest on Ubuntu with Python 3.10 to 3.13, plus Windows and
+  macOS on 3.12; a ruff and mypy job; a CLI smoke test that diffs the demo output against
+  the expected file and checks exit codes 1 (demo) and 2 (missing `--capacity`). ruff and
+  mypy are pinned in a `dev` extra (`ruff==0.17.6`, `mypy==2.3.1`) so CI and local runs
+  agree. `.gitattributes` keeps text files LF so the diff works on Windows.
+
+**Gate (fresh clone into an empty directory, README followed literally):**
+
+| README step | Result |
+| --- | --- |
+| `git clone https://github.com/ummarvali/waitlist.git` | **Does not work as written yet:** it clones `main`, which holds only the empty README until this branch is merged. Reran with `-b feature/waitlist`. Becomes correct on merge; no change made |
+| `cd waitlist`, `python3 -m venv .venv`, `source .venv/bin/activate` | works (Linux, Python 3.13) |
+| `python -m pip install -e ".[dev]"` | works (run with `-q` added to shorten the transcript) |
+| `python -m pytest -q` | 51 passed |
+| `python -m pytest -q -m ac3` | 4 passed, 47 deselected |
+| `python -m pytest -q tests/test_cli.py` | 12 passed |
+| `ruff check`, `ruff format --check`, `mypy` | all clean |
+| CLI example | output identical to the README block (`diff`), exit code 1 as documented |
+| `git status` afterwards | clean (`.venv` is ignored) |
+
+**Not tested locally:** the Windows commands in the README. While checking them I noticed
+`python3` is often not on PATH on Windows, so I added `# Windows: py -m venv .venv`
+(commit `1f0f74e`). The Windows CI job runs the tests and CLI smoke test, not the README's
+PowerShell lines.
+
+**CI:** run 46933237752 on `1f0f74e`: 7 of 7 jobs green (Ubuntu 3.10, 3.11, 3.12, 3.13;
+Windows 3.12; macOS 3.12; ruff and mypy).
+https://github.com/ummarvali/waitlist/actions/runs/46933237752
