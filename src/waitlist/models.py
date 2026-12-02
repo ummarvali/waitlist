@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Protocol
 
@@ -34,6 +35,7 @@ class Event:
     kind: str  # ENROLLED | WAITLISTED | DROPPED | PROMOTED | SKIPPED_INELIGIBLE
     learner_id: str
     detail: str = ""
+    at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))  # when, in UTC
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,7 @@
 """AC3 and the promotion side of AC4 (policy: skip and KEEP, DESIGN.md section 4)."""
 
 from collections import Counter
+from datetime import timedelta
 
 import pytest
 
@@ -161,3 +162,12 @@ def test_each_request_looks_each_learner_up_at_most_once():
     records.calls.clear()
     assert offering.drop("alice").promoted == ("dave",)  # carol skipped and logged
     assert max(records.calls.values()) == 1, records.calls
+
+
+@pytest.mark.ac3
+def test_events_carry_utc_timestamps_in_order(offering):
+    full = fill(offering)
+    full.drop("alice")
+    stamps = [e.at for e in full.events()]
+    assert all(t.tzinfo is not None and t.utcoffset() == timedelta(0) for t in stamps)
+    assert stamps == sorted(stamps)
