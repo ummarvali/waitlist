@@ -161,7 +161,9 @@ class CourseOffering:
         completed = self._records.completed_courses(lid)
         if completed is None:
             return "(unknown learner)"
-        return ", ".join(sorted(self.prerequisites - completed))
+        # Trim course ids the same way as the prerequisites, so " CS101" matches "CS101".
+        done = {c for c in map(_clean_id, completed) if c is not None}
+        return ", ".join(sorted(self.prerequisites - done))
 
     def _eligible(self, lid: str) -> bool:
         return not self._missing(lid)

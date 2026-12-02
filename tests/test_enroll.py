@@ -89,3 +89,10 @@ def test_prerequisite_failure_when_full_does_not_waitlist(offering):
     offering.enroll("bob")
     assert offering.enroll("nina").outcome is Outcome.PREREQUISITE_NOT_MET
     assert offering.snapshot().waitlist == ()
+
+
+@pytest.mark.ac1
+def test_course_ids_from_records_are_trimmed_like_prerequisites(records, offering):
+    # Step 8 finding B3: " CS101 " and "CS101" are the same course on both sides.
+    records.add("yan", [" CS101 "])
+    assert offering.enroll("yan").outcome is Outcome.ENROLLED
