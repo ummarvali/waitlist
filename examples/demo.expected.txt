@@ -1,0 +1,27 @@
+learner alice: CS101
+learner bob: CS101
+learner carol: CS101
+learner dave: CS101
+learner nina: (no courses)
+ENROLLED: alice enrolled in CS201.
+ENROLLED: bob enrolled in CS201.
+WAITLISTED: CS201 is full; carol is #1.
+WAITLISTED: CS201 is full; dave is #2.
+PREREQUISITE_NOT_MET: nina has not completed: CS101.
+learner carol: (no courses)
+DROPPED: alice dropped CS201. dave promoted from the waitlist.
+enrolled 2/2: bob, dave
+waitlist: carol
+learner carol: CS101
+DROPPED: bob dropped CS201. carol promoted from the waitlist.
+enrolled 2/2: dave, carol
+waitlist: -
+  1 ENROLLED           alice
+  2 ENROLLED           bob
+  3 WAITLISTED         carol position 1
+  4 WAITLISTED         dave position 2
+  5 DROPPED            alice
+  6 SKIPPED_INELIGIBLE carol missing CS101
+  7 PROMOTED           dave
+  8 DROPPED            bob
+  9 PROMOTED           carol
