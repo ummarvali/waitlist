@@ -15,8 +15,7 @@ and made the decisions recorded as theirs. Every gate below was run by the AI.
 
 **How to read this file:** the summary table gives each step at a glance. The log below it
 has each prompt verbatim, typos and unfilled placeholders included, then the AI's response,
-the gate evidence and the candidate's response. Messages that were not step prompts are
-listed after the log.
+the gate evidence and the candidate's response.
 
 **Sensitive data:** none. Prompts contain only the brief and this repository.
 
@@ -36,7 +35,7 @@ listed after the log.
 | 9 | P9 fixes (second attempt) | Test-first fixes for B1-B4 | Accepted without comments | `service.py`, `models.py`, `DESIGN.md`, tests | Each new test failed first; all gates pass after each fix; CI green |
 | 10 | P10 deliverables | This file, `LIMITATIONS.md`, `TRACEABILITY.md` | Accepted without comments | `docs/` | see P10 |
 | 11 | P11 "fix all the things" | Re-enrolment documented and tested; randomized model test; checker tests; mutants re-run | Accepted without comments | `tests/test_invariants.py`, `tests/test_enroll.py`, `DESIGN.md` §6, `LIMITATIONS.md`, `TRACEABILITY.md`, README | 64 passed; 10 of 10 mutants caught, each by at least 3 tests |
-| 12 | P12 remove the verification section | Removed the empty section and its references | Pending: decision on the messages table and P11 | `docs/` | 64 passed |
+| 12 | P12 remove the verification section | Removed the empty section and its references; then, by the candidate's choice, the messages table | Candidate chose to remove the messages table but keep P11 | `docs/AI_USAGE.md`, `LIMITATIONS.md`, `TRACEABILITY.md` | 64 passed |
 
 ## Log
 
@@ -99,7 +98,10 @@ removing them leaves only section headings (no sentence missed). Commit `316dbe6
 changed one file, no code.
 **Deviations flagged:** the 43-row checklist was delivered as the file, not pasted in
 chat; P1's "only file" constraint conflicted with P0 rule 6, so this log was deferred to
-step 2; `[name]` was left unfilled in the prompt.
+step 2; `[name]` was left unfilled in the prompt (the AI had suggested `waitlist`).
+**AI-suggested wording:** P1's last sentence ("Also save the checklist as
+docs/REQUIREMENTS.md on branch feature/waitlist and commit it.") was suggested by the AI
+at 16:49 UTC and added word for word by the candidate.
 **Decision:** P1 was re-sent unchanged at 17:02 UTC; not re-executed.
 
 ### P2: Decisions and design spec (17:07 UTC, third attempt)
@@ -467,8 +469,8 @@ Output: Push, give me the PR link, stop.
 
 **Response:**
 - This file: added the disclosure of the earlier attempt, the summary table, the
-  verbatim P2 and P9 attempts that were not executed, the list of non-prompt messages
-  below, and this section. Two corrections to earlier entries, both made to match the
+  verbatim P2 and P9 attempts that were not executed, a list of non-prompt messages
+  (removed at P12 by the candidate's decision), and this section. Two corrections to earlier entries, both made to match the
   session history:
   - P2 now says A2 came from the template's example text and that the "because" was left
     blank, gives the step 2 gate result, which had been reported only in the thread, and
@@ -491,21 +493,6 @@ Output: Push, give me the PR link, stop.
 - All 28 test names cited in TRACEABILITY.md exist in the collected suite, and its 43 IDs
   match REQUIREMENTS.md in order.
 - 56 tests pass; ruff, mypy and the CLI demo diff are unchanged.
-
-## Messages that were not step prompts
-
-Sent in the thread from the creation of this repository until P10, verbatim. Earlier
-messages planned the prompt sequence (see the disclosure) and are not listed.
-
-| Time (UTC) | Message | What happened |
-| --- | --- | --- |
-| 16:44 | "https://github.com/ummarvali/waitlist ..this is the code ..how do you i add the claud" | AI explained how to give it access to the repository |
-| 16:46 | "connected ....should i give the prompt you given here...?" | AI said yes, starting with P0, and to replace `[name]` in P1 with `waitlist` (it was left unfilled) |
-| 16:49 | "before the first prompt is where all the specififcation as md file in git .?" | AI said the specification would be written into the repository by P1 and P2, not before, and advised against committing the brief PDF to a public repository. It suggested adding a line to P1; the candidate added it word for word: "Also save the checklist as docs/REQUIREMENTS.md on branch feature/waitlist and commit it." |
-| 16:51 | "Checklist quotes every line of the brief; open questions listed; no code" | This was the step 1 gate text from the plan, pasted instead of P0. AI pointed this out; nothing was executed |
-| 16:59 | "please suggest what should i select .? as part of decision.?..so that i will pass that in prompt for record" | See P2: AI recommended its options, including skip and remove |
-| 17:02 | P1 sent again, unchanged | Not re-executed; step 1 was already done |
-| 17:34 | "should i now run the prompt 10 now" | AI said no: P9 had not run, because its placeholders were unfilled |
 
 **Candidate's response to step 10:** no review comments. P11 followed.
 
@@ -570,7 +557,11 @@ Candidate's own verification ..remove this from the repo
 
 **Response:** the AI read this as removing the empty "Candidate's own verification"
 section, and removed it. It asked separately whether the messages table and the P11 entry
-should also go; the answer is recorded below once given. References to the section were updated in this file's
+should also go, recommending keeping both. **Candidate's decision:** remove the
+messages table only. The table's one fact not recorded elsewhere, that P1's last sentence
+was suggested by the AI, was moved into the P1 entry. The other rows were either already
+covered by the P1, P2 and P9 entries or did not affect the work (repository access, a
+pasted gate line that was not executed). References to the section were updated in this file's
 disclosure, `LIMITATIONS.md` 15 and `TRACEABILITY.md` (OBJ-2 and CE-4 are now Partial:
 no candidate-run verification is recorded in the repository). The prompt texts of P10
 and P11, which mention the section, are unchanged.
