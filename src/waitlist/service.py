@@ -7,6 +7,7 @@ ineligible when a seat opens is passed over and keeps their place (skip and keep
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterable
 
 from .models import Event, InvariantViolation, LearnerRecords, Outcome, Result, Snapshot
@@ -44,10 +45,21 @@ class CourseOffering:
         self._waitlist: list[str] = []  # front of the queue is index 0
         self._waiting: set[str] = set()  # index over _waitlist for O(1) lookups
         self._events: list[Event] = []
+        # One lock per offering, held for a whole request (DESIGN.md section 5). No locked
+        # method calls another, so it does not need to be re-entrant.
+        self._lock = threading.Lock()
 
     # ---------------------------------------------------------------- commands
 
     def enroll(self, learner_id: object) -> Result:
+        with self._lock:
+            return self._enroll(learner_id)
+
+    def drop(self, learner_id: object) -> Result:
+        with self._lock:
+            return self._drop(learner_id)
+
+    def _enroll(self, learner_id: object) -> Result:
         lid, error = self._validate(learner_id)
         if error:
             return error
@@ -76,7 +88,7 @@ class CourseOffering:
             Outcome.WAITLISTED, lid, f"{self.course_id} is full; {lid} is #{position}.", position
         )
 
-    def drop(self, learner_id: object) -> Result:
+    def _drop(self, learner_id: object) -> Result:
         lid, error = self._validate(learner_id)
         if error:
             return error
@@ -96,13 +108,21 @@ class CourseOffering:
     # ---------------------------------------------------------------- queries
 
     def snapshot(self) -> Snapshot:
-        return Snapshot(self.course_id, self.capacity, tuple(self._enrolled), tuple(self._waitlist))
+        with self._lock:
+            return Snapshot(
+                self.course_id, self.capacity, tuple(self._enrolled), tuple(self._waitlist)
+            )
 
     def events(self) -> tuple[Event, ...]:
-        return tuple(self._events)
+        with self._lock:
+            return tuple(self._events)
 
     def check_invariants(self) -> None:
         """Raise InvariantViolation if invariants 1-4 of DESIGN.md section 3 do not hold."""
+        with self._lock:
+            self._check_invariants()
+
+    def _check_invariants(self) -> None:
         problems = []
         if len(self._enrolled) > self.capacity:
             problems.append("over capacity")

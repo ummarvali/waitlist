@@ -172,3 +172,41 @@ offering).
 `check_invariants` remain as read-only queries beside `enroll`/`drop`; `mypy --strict`
 covers `src/` only. The existing concurrency test passes *without* a lock, which shows it
 is too weak. Step 5 must fix that.
+
+**Candidate's response to step 4:** no review comments; proceeded to P5.
+
+### P5: Concurrency (17:16 UTC)
+
+```text
+Task: Make each enroll/drop atomic and prove it.
+Rules: One lock per offering, held for the whole request. Add focused tests: many threads
+enrolling into few seats, the same learner enrolling concurrently, the same drop sent
+concurrently, mixed drops and enrolls.
+Eval gate: (a) the tests pass 10 runs in a row; (b) temporarily remove the lock from
+enroll, then from drop: the tests must fail every run. If they do not, make them
+stronger and explain how. Restore the lock afterwards.
+Output: A table of runs with and without the lock. Commit, then stop.
+```
+
+**Response:** `threading.Lock` per offering. `enroll`/`drop` take the lock and delegate to
+`_enroll`/`_drop`; the read queries take it too. Four concurrency tests, using a barrier
+and a helper that turns a crash in any thread into a test failure.
+**First version failed gate (b):** with the lock removed from `enroll`, then from
+`drop`, all 4 tests passed on 10 of 10 runs, so they proved nothing. **Strengthened:**
+these tests use learner records that sleep 1 ms per lookup, which sits between the
+service's checks and its writes, and the thread switch interval is cut to 1 µs. The
+reason is explained in the test module's docstring.
+
+| Version | Lock | Runs | Result |
+| --- | --- | --- | --- |
+| v1 | present | 10 | 4 passed, every run |
+| v1 | removed from `enroll` | 10 | 4 passed, every run (too weak) |
+| v1 | removed from `drop` | 10 | 4 passed, every run (too weak) |
+| v2 | present | 10 | 4 passed, every run (full suite: 39 passed, 10 of 10) |
+| v2 | removed from `enroll` | 10 | 2 failed every run: same-learner and mixed tests |
+| v2 | removed from `drop` | 10 | 2 failed every run: same-drop and mixed tests |
+
+**Gate:** (a) pass and (b) pass. The service file was restored byte for byte after the
+experiments (`cmp` check). ruff and `mypy --strict` are clean.
+**Noted:** "many threads into few seats" alone does not catch a missing lock, because
+there is no lookup between the capacity check and the write. The other tests cover it.
