@@ -5,13 +5,13 @@ Each sentence of the brief, in the order and with the IDs of
 section, a test name or a recorded gate. Test names are in `tests/`, and `pytest -m acN`
 runs one acceptance criterion.
 
-**Status:** Met · Partial (gap stated) · Candidate (needs the candidate's own input) ·
-Not supplied (the brief's input was missing).
+**Status:** Met · Partial (gap stated) · n/a · Not supplied (the brief's input was
+missing).
 
 | ID | Brief sentence (short form) | Status | Evidence |
 | --- | --- | --- | --- |
 | OBJ-1 | One bounded feature, AI as engineering assistant | Met | `src/waitlist/service.py`; [AI_USAGE.md](AI_USAGE.md) P0-P11 |
-| OBJ-2 | Task decomposition, review of AI output, independent verification | Candidate | Decomposition: AI_USAGE summary table (10 gated steps). Independent verification: AI_USAGE "Candidate's own verification" (left for the candidate) |
+| OBJ-2 | Task decomposition, review of AI output, independent verification | Partial | Decomposition: AI_USAGE summary table (gated steps). Review of AI output: the candidate overruled A1 and rejected B5 and B6. Independent verification: every recorded gate was run by the AI; none by the candidate ([LIMITATIONS](LIMITATIONS.md) 15) |
 | OBJ-3 | A reliable slice, not a platform | Met | DESIGN §1 out-of-scope list; README project layout |
 | PS-1 | Enrollment, drop, FIFO promotion for one offering | Met | `CourseOffering.enroll`, `drop`, `_fill`; `test_successive_drops_promote_in_fifo_order`, `test_waitlist_order_follows_request_order` |
 | PS-2 | A learner may enroll only once | Met | Read as one active record per learner (DESIGN §6; [LIMITATIONS](LIMITATIONS.md) 3). `test_duplicate_enroll_creates_no_second_record`, `test_same_learner_enrolling_concurrently_gets_one_record`, `test_learner_who_dropped_can_enroll_again_and_joins_the_back` |
@@ -45,7 +45,7 @@ Not supplied (the brief's input was missing).
 | CE-1 | Understand the starter first | Met | No starter supplied; recorded in REQUIREMENTS notes and AI_USAGE P1 |
 | CE-2 | No starter: fallback, no frontend | Met | `src/waitlist/cli.py`; no frontend |
 | CE-3 | State what happens when an ineligible learner reaches the front | Met | DESIGN A1 and §4; `test_ineligible_learner_at_front_is_skipped_and_keeps_place` |
-| CE-4 | Use AI, but independently review and verify its suggestions | Candidate | AI-run gates are recorded per step. Independent review: AI_USAGE "Candidate's own verification" (left for the candidate) |
+| CE-4 | Use AI, but independently review and verify its suggestions | Partial | AI-run gates are recorded per step. No candidate-run verification is recorded (LIMITATIONS 15) |
 | CE-5 | Be candid about AI's contribution and your changes or rejections | Partial | AI_USAGE disclosure and summary table. Candidate changes so far: A1 skip and keep; B5 and B6 rejected. Further review is for the candidate's section |
 | CE-6 | No credentials, secrets or unnecessary sensitive data | Met | AI_USAGE "Sensitive data: none"; prompts contain only the brief and this repository |
 | CE-7 | Prioritise correct capacity and queue behaviour, tests, review | Met | Small surface (two commands); invariant checks; P5 and P6 evidence |

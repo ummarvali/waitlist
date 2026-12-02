@@ -71,9 +71,9 @@ payments, are not listed. Where an item came from the step 8 self-audit, its fin
     including the randomized model test. Bugs outside those 10 are not measured.
 14. **Untested commands.** The README's Windows PowerShell lines were not run; CI runs the
     tests and the CLI smoke test on Windows under bash.
-15. **All verification so far was run by the AI.** Every gate in AI_USAGE.md was run by
-    the AI that wrote the code, and the step 8 audit was a self-audit. The candidate's own
-    checks belong in the "Candidate's own verification" section of AI_USAGE.md.
+15. **All recorded verification was run by the AI.** Every gate in AI_USAGE.md was run by
+    the AI that wrote the code, and the step 8 audit was a self-audit. No candidate-run
+    verification is recorded in the repository.
 16. **The rubric file was not supplied.** The brief refers to
     `Course-Registration-Rubric-Score.md`, which was not available. The self-audit used the
     weights given in prompt P8 instead.
