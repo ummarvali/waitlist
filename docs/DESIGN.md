@@ -1,0 +1,108 @@
+# Design: enrollment and waitlist for one course offering
+
+Status: draft for review (step 2). Requirement IDs in brackets refer to
+[REQUIREMENTS.md](REQUIREMENTS.md).
+
+## Decisions
+
+| # | Question | Decision | Source |
+| --- | --- | --- | --- |
+| A1 | Ineligible learner at the front of the waitlist | **Skip and keep**: passed over for this seat, keeps their place, re-checked at every later promotion | Candidate, prompt 2 |
+| A2 | What "prerequisite" means | **All listed prerequisite courses completed** | Candidate, prompt 2 |
+| A3 | When eligibility is checked | On the enroll request and again at each promotion | Required by A1; AI recommendation |
+| A4 | Ineligible learner asks to enroll | Rejected; not enrolled, not waitlisted | AI recommendation, pending confirmation |
+| A5 | Duplicate enroll | Harmless repeat: current state returned, nothing changes | AI recommendation, pending confirmation |
+| A6 | Drop for a learner who is not enrolled | Rejected as `NOT_ENROLLED`; no waitlist withdrawal | AI recommendation, pending confirmation |
+| A7 | Interface | In-process Python service plus a thin stdin CLI | AI recommendation, pending confirmation |
+| A8 | Concurrency | One lock per offering, plus a focused concurrency test | AI recommendation, pending confirmation |
+| A9 | Rubric file not supplied | Proceed on the brief's stated priorities and disclose it | AI recommendation, pending confirmation |
+| A10 | Reporting bad requests | Result codes, never exceptions for request input | AI recommendation, pending confirmation |
+
+## 1. Service boundary
+
+One `CourseOffering` owns all state for one offering: course id, capacity, prerequisite
+set, enrolled learners, waitlist. Public commands: `enroll(learner_id)` and
+`drop(learner_id)`. Queries: `snapshot()` (immutable copy of state) and `events()`
+(audit log). Prerequisite data comes from a `LearnerRecords` interface (learner id to
+completed course ids); an in-memory implementation stands in for a student-records
+system. Out of scope [SB-1, SB-2]: catalog, multiple offerings, UI, auth, persistence,
+waitlist withdrawal, configurable policies [SB-5].
+
+## 2. Data and API design
+
+State inside `CourseOffering`:
+
+- `enrolled`: insertion-ordered set of learner ids.
+- `waitlist`: FIFO sequence of learner ids, plus a set index for O(1) duplicate checks.
+- `events`: append-only list of `(seq, kind, learner_id, detail)`.
+
+Every command returns `Result(outcome, learner_id, message, position?, promoted?)` and
+never raises for bad input [A10]. Constructor misuse (capacity < 1, blank course id)
+raises `ValueError`, since that is a programming error, not a request.
+
+| Outcome | State changes | When |
+| --- | --- | --- |
+| `ENROLLED` | yes | Seat free and eligible |
+| `WAITLISTED` | yes | Full and eligible |
+| `DROPPED` | yes | Was enrolled; `promoted` names who took the seat, if anyone |
+| `ALREADY_ENROLLED` / `ALREADY_WAITLISTED` | no | Duplicate request [A5] |
+| `PREREQUISITE_NOT_MET` | no | Missing courses listed in `message` [A4] |
+| `NOT_ENROLLED` | no | Drop of a learner not enrolled, including a repeated drop [A6] |
+| `UNKNOWN_LEARNER` / `INVALID_REQUEST` | no | Id not in records / not a non-empty string |
+
+## 3. Enrollment and capacity invariants
+
+Invariants 1-4 are checked by `check_invariants()`, which raises `InvariantViolation`
+(not `assert`, so it survives `python -O`). Tests call it immediately after every
+operation; invariant 4 reads current eligibility, which can change between operations.
+Invariant 5 is checked by tests comparing `snapshot()` and `events()` before and after.
+
+1. `len(enrolled) <= capacity`.
+2. No duplicates within `enrolled` or within `waitlist`; the waitlist index equals the
+   waitlist's contents.
+3. No learner is both enrolled and waitlisted.
+4. **No seat is left open while an eligible learner waits**: if `len(enrolled) < capacity`
+   then no waitlisted learner is currently eligible. (Under A1 the waitlist may be non-empty
+   while a seat is free, if everyone waiting is ineligible.)
+5. A rejected request changes neither `enrolled`, `waitlist` nor `events`.
+
+## 4. Waitlist-promotion rule
+
+Whenever a seat may be free, the service runs **fill**: walk the waitlist from the front;
+the first learner who is eligible *now* is moved into the seat; ineligible learners are
+passed over and **keep their positions** [A1]; repeat while seats remain. Each pass-over
+is logged as `SKIPPED_INELIGIBLE` with the missing courses; each move as `PROMOTED`.
+
+Fill runs at the start of every `enroll` and after every `drop`. Running it before an
+enroll matters under A1: a waiting learner may have become eligible since the last drop,
+and FIFO fairness says they get the free seat before a newcomer. A learner who is
+already waiting and asks again gets `ALREADY_WAITLISTED` with their unchanged position,
+whether or not they are currently eligible.
+
+## 5. Concurrency and persistence
+
+In memory only [PS-5]. Each public method holds one `threading.Lock` for its whole
+body, so check-then-act sequences (duplicate check, eligibility, capacity check, write,
+fill) are atomic [A8]. No locked method calls another, so the lock is not re-entrant.
+
+Mapping to a database, not built: one transaction per request; `SELECT ... FOR UPDATE`
+on the offering row serialises requests for that offering; `UNIQUE (offering_id,
+learner_id)` on both the enrollment and waitlist tables makes duplicates impossible even
+under bugs; the waitlist orders by a monotonically increasing sequence column; fill runs
+inside the same transaction as the drop or enroll that triggered it.
+
+## 6. Key assumptions and trade-offs
+
+| Decision | Alternative | Why |
+| --- | --- | --- |
+| Skip and keep [A1] | Skip and remove | Candidate's call: a learner whose record is fixed later should not lose their place. Cost: the queue can hold learners who never qualify, and fill does more work |
+| Fill before every enroll | Fill only on drop | Needed so a waiter who regains eligibility beats a newcomer to a free seat |
+| Re-check at promotion [A3] | Check once at request | The brief says promote the earliest *eligible* learner |
+| Reject ineligible requests [A4] | Waitlist them | The brief says *eligible* learners join the waitlist |
+| Result codes [A10] | Exceptions | "Return clear results"; callers must handle every case |
+| One coarse lock [A8] | Fine-grained locks | Tiny critical sections; correctness is easy to argue |
+
+Assumptions: learner ids are case-sensitive strings with surrounding whitespace ignored;
+eligibility can change only through the learner records, which the service reads but does
+not own; there is no event that tells the service a learner's record changed, so a seat
+freed while everyone waiting is ineligible stays free until the next enroll or drop.

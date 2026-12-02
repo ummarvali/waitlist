@@ -1,0 +1,104 @@
+# AI prompt and use record
+
+Running log, written as each step happens (rule 6 of prompt P0). Prompts are verbatim,
+typos and unfilled placeholders included.
+
+**Tool:** Claude (Anthropic) in a Claude project thread, with a cloud workspace that can
+read the brief, run Python and push to this repository.
+
+**Disclosure:** the sequence of prompts used here (P0 working agreement, then one prompt per
+step with an eval gate) was planned with AI help before this session started. The
+candidate sends each prompt, reviews each gate, and makes every decision.
+
+**Sensitive data:** none. Prompts contain only the brief and this repository.
+
+## Log
+
+### P0: Working agreement (2026-12-02 16:52 UTC)
+
+```text
+For this whole session you are a senior Python engineer pairing with me on a timed
+take-home assessment for a senior role. The brief is Course-Registration-AI-Assisted-
+Assessment.pdf in the project files; treat it as the source of truth and quote it when
+you rely on it.
+
+Working rules for every step:
+1. Scope: only one course offering's enroll, drop and waitlist promotion. No frontend,
+   catalog, payments, auth, database, deployment or configurable policy engine.
+2. Code: Python 3.10+, standard library at runtime, pytest for tests, small readable
+   modules, type hints, no speculative features.
+3. One step at a time: do only what the current prompt asks, run its eval gate, report
+   the result, then stop and wait for my review. Never start the next step yourself.
+4. Evidence over claims: back every "done" with command output, a test name or a file
+   path. If something is uncertain or you made an assumption, say so explicitly.
+5. Decisions: when the brief is ambiguous, give me options with trade-offs and a
+   recommendation; I make the call.
+6. Honesty in the record: log each step in docs/AI_USAGE.md as it happens, with my
+   prompt verbatim, a summary of your response, the gate result and my decision.
+   Never polish or invent prompts.
+7. No secrets or personal data in code, commits or the record.
+
+Reply only with a short confirmation of these rules and any rule you think is unclear.
+```
+
+**Response:** confirmed the 7 rules. Flagged that `docs/AI_USAGE.md` did not exist yet and
+would be created with the first files; flagged that the record will disclose the
+AI-planned prompt sequence.
+**Decision:** none needed.
+
+### P1: Requirements and ambiguities (16:53 UTC)
+
+```text
+Role: You are a senior Python engineer pairing with me on a take-home assessment.
+Context: The brief is Course-Registration-AI-Assisted-Assessment.pdf in the project files.
+The repo [name] is empty apart from a README, so there is no starter project.
+Task:
+1. Extract every requirement, deliverable, constraint and evaluation criterion as a
+   checklist, quoting the brief's exact wording, one row per sentence.
+2. List every ambiguity I must decide. Must include: what happens when an ineligible
+   learner reaches the front of the waitlist, and what "prerequisite" means. For each,
+   give 2 options with trade-offs and a recommendation, but do not decide.
+3. Propose a plan of at most 10 steps, each with a "done when" check I can verify.
+Constraints: Stay inside the brief's scope boundaries. Do not write code. The only file
+you create is docs/REQUIREMENTS.md.
+Output: Three markdown tables (checklist, ambiguities, plan). Also save the checklist as
+docs/REQUIREMENTS.md on branch feature/waitlist and commit it. Then stop.
+```
+
+**Response:** wrote [REQUIREMENTS.md](REQUIREMENTS.md) (43 rows, one per sentence of the
+brief, typed R/C/D/E); listed ambiguities A1-A10 with two options each and a
+recommendation; proposed a 9-step plan with "done when" checks.
+**Gate:** a script confirmed all 43 quoted rows appear verbatim in the brief, and that
+removing them leaves only section headings (no sentence missed). Commit `316dbe6`
+changed one file, no code.
+**Deviations flagged:** the 43-row checklist was delivered as the file, not pasted in
+chat; P1's "only file" constraint conflicted with P0 rule 6, so this log was deferred to
+step 2; `[name]` was left unfilled in the prompt.
+**Decision:** P1 was re-sent unchanged at 17:02 UTC; not re-executed.
+
+### P2: Decisions and design spec (17:07 UTC, third attempt)
+
+Attempts at 16:55 and 17:07 UTC contained the template placeholder on the Decisions line
+and were not executed (rule 5: decisions are the candidate's). The executed prompt:
+
+```text
+Decisions: [e.g. prerequisite = all listed courses completed; ineligible at the front of
+the queue =keep, because ...]. Language: Python 3.10+, pytest.
+Task: Write docs/DESIGN.md covering exactly the brief's six topics: service boundary,
+data/API design, enrollment and capacity invariants, waitlist-promotion rule,
+concurrency/persistence approach, key assumptions and trade-offs.
+Constraints: At most 2 pages. Every invariant must be checkable in code. Name how the
+design would map to a database transaction, but do not build one. No code yet.
+Done when: Each of the six topics has its own section, and every decision above appears.
+Output: Commit DESIGN.md on branch feature/waitlist, show me the file, then stop.
+```
+
+**Candidate's decisions:** A1 = skip and **keep** (overruling the AI's recommendation of
+skip and remove); A2 = all listed prerequisite courses completed. A3-A10 were not stated,
+so DESIGN.md applies the AI's recommendations for them and marks each "pending
+confirmation".
+**Response:** wrote [DESIGN.md](DESIGN.md). Consequences of skip-and-keep that the AI
+worked through: invariant 4 becomes "no open seat while an *eligible* learner waits"
+rather than "no open seat while anyone waits"; promotion ("fill") must also run before
+every enroll, so a waiter who regains eligibility gets a free seat before a newcomer.
+**Gate:** see step 2 gate in the thread; result recorded below once reviewed.
