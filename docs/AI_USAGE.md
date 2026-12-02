@@ -306,3 +306,83 @@ PowerShell lines.
 **CI:** run 46933237752 on `1f0f74e`: 7 of 7 jobs green (Ubuntu 3.10, 3.11, 3.12, 3.13;
 Windows 3.12; macOS 3.12; ruff and mypy).
 https://github.com/ummarvali/waitlist/actions/runs/46933237752
+
+**Candidate's response to step 7:** no review comments; proceeded to P8. The decision that a
+duplicate enroll counts as CLI success was not commented on.
+
+### P8: Independent audit (17:28 UTC)
+
+```text
+Role: Act as the  panel for a senior engineer.
+Task:
+1. For every sentence of the brief, mark Met / Partial / Missing with evidence as a file,
+   test name or doc section. "The AI said so" is not evidence.
+2. List correctness bugs, each with a concrete input that gives wrong output.
+3. Score with this rubric and show the arithmetic: correctness 25%, tests 20%, design
+   15%, AI use and independent verification 20%, scope discipline 10%, docs/setup 10%.
+4. List the questions you would ask me in a follow-up interview.
+Constraints: Do not change any files. Separate what you checked from your judgement.
+Output: Tables for 1-3, a numbered list for 4. Stop.
+```
+
+**Response:** the audit was delivered in the thread and kept outside the repository, because
+the prompt forbade file changes (this entry is written at step 9 for the same reason). The
+AI noted it was auditing its own code, so this is a self-audit, not an independent panel.
+- Brief: 43 sentences, 33 Met, 7 Partial, 2 Missing (DL-7 limitations summary, planned for
+  step 10; TB-3 rubric file, never supplied), 1 n/a. The Partial rows concerned independent
+  review by the candidate (OBJ-2, CE-4, CE-5), the accept/edit/reject record (AC-10, DL-4),
+  re-enrolment after a drop (PS-2) and submission completeness (CE-8).
+- Six bugs, each reproduced with a probe script against commit `a87f652`:
+
+| ID | Concrete input | Wrong output |
+| --- | --- | --- |
+| B1 | carol waits ineligible, alice drops (seat stays open), carol regains CS101, then `drop("bob")` | carol promoted, but `Result.promoted` was `None` |
+| B2 | enrolled alice removed from records, then `drop("alice")` | `UNKNOWN_LEARNER`; seat stuck, nobody promoted |
+| B3 | records return `" CS101"` for a CS101 prerequisite | `PREREQUISITE_NOT_MET` |
+| B4 | `CourseOffering("CS201", 1, records, "CS101")` | prerequisites became `{C, S, 1, 0}` |
+| B5 | a waiter becomes eligible while a seat is free | seat stays empty until the next request; `check_invariants()` raises meanwhile |
+| B6 | the records system raises | `enroll` raises instead of returning a `Result` (state intact) |
+
+- Score: 0.25×8.5 + 0.20×8.5 + 0.15×8.0 + 0.20×6.0 + 0.10×9.5 + 0.10×7.5 = 7.925, about
+  7.9 out of 10. The lowest area was AI use and independent verification (6.0), because
+  every gate so far was run by the AI.
+- 12 interview questions.
+
+**Gate:** `git status` and `git diff` were empty after the audit.
+
+### P9: Fix accepted findings (17:37 UTC, second attempt)
+
+The first attempt at 17:32 UTC contained the template placeholders for the accepted and
+rejected findings and was not executed (rule 5). The AI posted a recommendation per
+finding; the candidate then sent:
+
+```text
+Task: Fix findings B1, B2, B3, B4, and nothing else. I reject B5, B6 because B5 is Fixing it needs an event from the records system, which is outside the brief. It's a documented skip-and-keep trade-off, so it goes in LIMITATIONS at step 10 and B6 is It's an infrastructure failure, not a bad request. Raising is right, state stays intact, and it's a limitation
+Rules: For each finding, first write a test that fails on the current code, then fix it.
+Update every doc that describes changed behaviour. Run all gates after each fix and stop if
+one fails.
+Output: A table of finding, test added, files changed and before/after result. Push. Stop.
+```
+
+**Candidate's decisions:** accept B1-B4; reject B5 and B6. The reasons match the AI's
+recommendation in the thread.
+
+**Response:** one commit per finding. In each, the new test was run against the unchanged
+code and failed, then the fix was made and all gates were run: pytest, ruff check, ruff
+format, mypy, and the CLI demo diff with exit code 1.
+
+| Finding | Test added | Files changed | Before | After | Commit |
+| --- | --- | --- | --- | --- | --- |
+| B1 | `test_drop_reports_every_learner_it_promotes_including_one_owed`, `test_enroll_reports_a_promotion_it_triggered` | `models.py`, `service.py`, `DESIGN.md` §2, 4 test files | 2 failed: `'dave' == ('carol', 'dave')`, `None == ('carol',)` | 53 passed | `82bc15b` |
+| B2 | `test_enrolled_learner_missing_from_records_can_still_drop` | `service.py`, `conftest.py` (`FakeRecords.remove`), `DESIGN.md` §2 | 1 failed: `UNKNOWN_LEARNER is DROPPED` | 54 passed | `be41dd4` |
+| B3 | `test_course_ids_from_records_are_trimmed_like_prerequisites` | `service.py`, `DESIGN.md` §6 | 1 failed: `PREREQUISITE_NOT_MET is ENROLLED` | 55 passed | `339e36f` |
+| B4 | `test_a_single_string_as_prerequisites_is_refused` | `service.py`, `DESIGN.md` §2 | 1 failed: `DID NOT RAISE ValueError` | 56 passed | `3ad03fc` |
+
+**Gate:** all gates pass after each fix. Exception: the first gate run after B1 failed
+`ruff check` (I001, import order of the new `dataclasses` import). It was fixed with
+`ruff --fix` within the same fix before moving on, and the rerun passed.
+**Changed existing tests (disclosed):** B1 changes `Result.promoted` from `str | None` to a
+tuple, so 8 existing assertions changed from `"carol"` / `None` to `("carol",)` / `()`
+(in `test_drop_and_promotion.py`, `test_invalid_requests.py` and `test_concurrency.py`).
+Their expectations are otherwise unchanged.
+**Unchanged:** CLI output for the README demo (diff identical), README.
