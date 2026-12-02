@@ -102,7 +102,9 @@ class CourseOffering:
 
     def _drop(self, learner_id: object) -> Result:
         lid, error = self._validate(learner_id)
-        if error:
+        # Dropping needs only the enrollment, so an enrolled learner the records system no
+        # longer knows can still give up their seat.
+        if error and lid not in self._enrolled:
             return error
         self._fill()
 

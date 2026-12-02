@@ -121,3 +121,14 @@ def test_enroll_reports_a_promotion_it_triggered(records, offering):
     assert result.outcome is Outcome.WAITLISTED
     assert result.promoted == ("carol",)
     assert result.message.endswith(" carol promoted from the waitlist.")
+
+
+@pytest.mark.ac3
+def test_enrolled_learner_missing_from_records_can_still_drop(records, offering):
+    # Step 8 finding B2: dropping needs the enrollment, not the learner's record.
+    full = fill(offering)
+    records.remove("alice")
+    result = full.drop("alice")
+    assert result.outcome is Outcome.DROPPED
+    assert result.promoted == ("carol",)
+    assert full.snapshot().enrolled == ("bob", "carol")

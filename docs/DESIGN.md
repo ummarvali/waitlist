@@ -50,7 +50,7 @@ raises `ValueError`, since that is a programming error, not a request.
 | `ALREADY_ENROLLED` / `ALREADY_WAITLISTED` | no | Duplicate request [A5] |
 | `PREREQUISITE_NOT_MET` | no | Missing courses listed in `message` [A4] |
 | `NOT_ENROLLED` | no | Drop of a learner not enrolled, including a repeated drop [A6] |
-| `UNKNOWN_LEARNER` / `INVALID_REQUEST` | no | Id not in records / not a non-empty string |
+| `UNKNOWN_LEARNER` / `INVALID_REQUEST` | no | Id not in records (except a drop by an enrolled learner, which needs no record) / not a non-empty string |
 
 ## 3. Enrollment and capacity invariants
 

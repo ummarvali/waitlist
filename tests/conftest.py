@@ -26,6 +26,9 @@ class FakeRecords:
     def revoke(self, learner_id: str, course: str) -> None:
         self._completed[learner_id].discard(course)
 
+    def remove(self, learner_id: str) -> None:
+        del self._completed[learner_id]
+
     def completed_courses(self, learner_id: str) -> frozenset[str] | None:
         courses = self._completed.get(learner_id)
         return None if courses is None else frozenset(courses)
