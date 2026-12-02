@@ -35,7 +35,7 @@ missing).
 | SB-3 | No separate greenfield/brownfield/ambiguous scenarios | Met | One implementation |
 | SB-4 | Starter, else the minimal service/CLI fallback | Met | `src/waitlist/cli.py`; README "Command-line example" |
 | SB-5 | State assumptions; no configurable policy engine | Met | DESIGN §6; the policy is fixed in `_fill` with no configuration |
-| DL-1 | Runnable code and focused automated tests | Met | 64 tests; CI workflow `.github/workflows/ci.yml` (7 jobs green, AI_USAGE P7 and P9) |
+| DL-1 | Runnable code and focused automated tests | Met | 66 tests; CI workflow `.github/workflows/ci.yml` (7 jobs green, AI_USAGE P7 and P9) |
 | DL-2 | Design spec: boundary, data/API, invariants, promotion rule, concurrency/persistence, assumptions | Met | [DESIGN.md](DESIGN.md) §1-§6, one section per topic |
 | DL-3 | Proportionate to the feature | Met | DESIGN.md is about 2 pages |
 | DL-4 | AI record: prompts, responses, accept/edit/reject, files or decisions informed | Met | AI_USAGE summary table ("Files informed" column) and log |

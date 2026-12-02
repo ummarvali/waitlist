@@ -34,7 +34,8 @@ State inside `CourseOffering`:
 
 - `enrolled`: insertion-ordered set of learner ids.
 - `waitlist`: FIFO sequence of learner ids, plus a set index for O(1) duplicate checks.
-- `events`: append-only list of `(seq, kind, learner_id, detail)`.
+- `events`: append-only list of `(seq, kind, learner_id, detail, at)`, where `at` is the
+  time in UTC.
 
 Every command returns `Result(outcome, learner_id, message, position?, promoted)` and
 never raises for bad input [A10]. `promoted` lists, in order, every learner the request
@@ -56,17 +57,20 @@ collection) raises `ValueError`, since that is a programming error, not a reques
 ## 3. Enrollment and capacity invariants
 
 Invariants 1-4 are checked by `check_invariants()`, which raises `InvariantViolation`
-(not `assert`, so it survives `python -O`). Tests call it immediately after every
-operation; invariant 4 reads current eligibility, which can change between operations.
-Invariant 5 is checked by tests comparing `snapshot()` and `events()` before and after.
+(not `assert`, so it survives `python -O`). Every test that builds an offering calls it
+when the test ends, and the randomized test calls it after every validated request.
+Invariant 4 reads current eligibility, which can change between requests. Invariant 5 is
+checked by tests comparing `snapshot()` and `events()` before and after.
 
 1. `len(enrolled) <= capacity`.
 2. No duplicates within `enrolled` or within `waitlist`; the waitlist index equals the
    waitlist's contents.
 3. No learner is both enrolled and waitlisted.
-4. **No seat is left open while an eligible learner waits**: if `len(enrolled) < capacity`
-   then no waitlisted learner is currently eligible. (Under A1 the waitlist may be non-empty
-   while a seat is free, if everyone waiting is ineligible.)
+4. **No seat is left open while an eligible learner waits**: after every validated
+   request, if `len(enrolled) < capacity` then no waitlisted learner is eligible. (Under A1
+   the waitlist may be non-empty while a seat is free, if everyone waiting is ineligible.
+   A waiter who becomes eligible between requests gets the seat at the next validated
+   request; a request rejected as an invalid or unknown id does not run fill.)
 5. A rejected request makes no change on behalf of the requester. The only change it can
    carry is a promotion already owed because a waiting learner became eligible since the
    last request (see section 4); with no such change, state and events are untouched.
@@ -83,9 +87,9 @@ nothing and logs nothing, so repeated requests do not flood the log.
 Fill runs at the start of every validated `enroll` and `drop`, and again after a drop
 removes a learner. Running it first matters under A1: a waiting learner may have become
 eligible since the last request, and FIFO fairness says they get a free seat before a
-newcomer. A learner who is
-already waiting and asks again gets `ALREADY_WAITLISTED` with their unchanged position,
-whether or not they are currently eligible.
+newcomer. A learner who is already waiting and asks again gets `ALREADY_WAITLISTED` with
+their unchanged position, whether or not they are currently eligible. Each request reads
+each learner's record at most once, so eligibility is consistent for the whole request.
 
 ## 5. Concurrency and persistence
 
