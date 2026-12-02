@@ -64,18 +64,23 @@ Invariant 5 is checked by tests comparing `snapshot()` and `events()` before and
 4. **No seat is left open while an eligible learner waits**: if `len(enrolled) < capacity`
    then no waitlisted learner is currently eligible. (Under A1 the waitlist may be non-empty
    while a seat is free, if everyone waiting is ineligible.)
-5. A rejected request changes neither `enrolled`, `waitlist` nor `events`.
+5. A rejected request makes no change on behalf of the requester. The only change it can
+   carry is a promotion already owed because a waiting learner became eligible since the
+   last request (see section 4); with no such change, state and events are untouched.
 
 ## 4. Waitlist-promotion rule
 
 Whenever a seat may be free, the service runs **fill**: walk the waitlist from the front;
 the first learner who is eligible *now* is moved into the seat; ineligible learners are
-passed over and **keep their positions** [A1]; repeat while seats remain. Each pass-over
-is logged as `SKIPPED_INELIGIBLE` with the missing courses; each move as `PROMOTED`.
+passed over and **keep their positions** [A1]; repeat while seats remain. Each move is
+logged as `PROMOTED`. A learner passed over in favour of someone behind them is logged as
+`SKIPPED_INELIGIBLE` with the missing courses. If nobody waiting is eligible, fill changes
+nothing and logs nothing, so repeated requests do not flood the log.
 
-Fill runs at the start of every `enroll` and after every `drop`. Running it before an
-enroll matters under A1: a waiting learner may have become eligible since the last drop,
-and FIFO fairness says they get the free seat before a newcomer. A learner who is
+Fill runs at the start of every validated `enroll` and `drop`, and again after a drop
+removes a learner. Running it first matters under A1: a waiting learner may have become
+eligible since the last request, and FIFO fairness says they get a free seat before a
+newcomer. A learner who is
 already waiting and asks again gets `ALREADY_WAITLISTED` with their unchanged position,
 whether or not they are currently eligible.
 

@@ -136,3 +136,39 @@ to tests whose body passed (otherwise every failure was also reported as a teard
 **Limitation flagged:** 30 of 36 tests stop at the stub before reaching their own
 assertions, so this gate shows they are wired up, not that each assertion is right. Step 6
 (planted bugs) is where the assertions themselves are tested.
+
+**Candidate's response to step 3:** no review comments; proceeded to P4.
+
+### P4: Implementation (17:12 UTC)
+
+```text
+Task: Implement the service so the tests from step 3 pass. Change no test unless you show
+me it is wrong, and say why.
+Constraints: Public API is enroll() and drop() only. Standard library only. Requests
+return a result code and never raise for bad input. Keep it small and readable.
+Eval gate: pytest, ruff check, ruff format --check and mypy --strict must all pass.
+Output: Gate results, the diff summary, and anything in the design you had to change and
+why. Commit, then stop.
+```
+
+**Response:** implemented `CourseOffering` in `src/waitlist/service.py` (about 150 lines):
+validation, enroll, drop, the skip-and-keep `_fill`, snapshot/events queries and
+`check_invariants`.
+**Gate:** `pytest` 36 passed · `ruff check` clean · `ruff format --check` clean ·
+`mypy --strict` (on `src/`) no issues.
+**Extra check by the AI:** forced `check_invariants` to always raise → 31 teardown errors,
+proving the after-test invariant check really runs (the 5 constructor tests create no
+offering).
+**Test changes:** one, lint only: `tests/conftest.py` imports `Callable` from
+`collections.abc` instead of `typing` (ruff UP035). No assertion changed.
+**Design changes, made in DESIGN.md:**
+1. Fill runs at the start of every validated request, not only enroll, so invariant 4
+   holds after every operation. Consequence: invariant 5 reworded. A rejected request
+   changes nothing for the requester but may carry a promotion already owed.
+2. `SKIPPED_INELIGIBLE` is logged only when a learner is passed over in favour of someone
+   behind them. Otherwise every request made while all waiters are ineligible would add
+   log entries.
+**Deviations flagged:** the lock is not added yet (step 5); `snapshot`, `events` and
+`check_invariants` remain as read-only queries beside `enroll`/`drop`; `mypy --strict`
+covers `src/` only. The existing concurrency test passes *without* a lock, which shows it
+is too weak. Step 5 must fix that.

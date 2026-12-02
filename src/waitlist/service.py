@@ -1,10 +1,22 @@
-"""CourseOffering: stub only (step 3, tests first). Implemented in step 4."""
+"""CourseOffering: enroll, drop and FIFO waitlist promotion for one offering.
+
+Policies are in docs/DESIGN.md. In short: a learner is eligible when they have completed
+every prerequisite; ineligible learners are rejected on request; a waiting learner who is
+ineligible when a seat opens is passed over and keeps their place (skip and keep).
+"""
 
 from __future__ import annotations
 
 from collections.abc import Iterable
 
-from .models import Event, LearnerRecords, Result, Snapshot
+from .models import Event, InvariantViolation, LearnerRecords, Outcome, Result, Snapshot
+
+
+def _clean_id(value: object) -> str | None:
+    """Canonical form of an id, or None if it is not a non-empty string."""
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return None
 
 
 class CourseOffering:
@@ -15,19 +27,136 @@ class CourseOffering:
         records: LearnerRecords,
         prerequisites: Iterable[str] = (),
     ) -> None:
-        pass
+        cid = _clean_id(course_id)
+        if cid is None:
+            raise ValueError("course_id must be a non-empty string")
+        if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 1:
+            raise ValueError("capacity must be a positive integer")
+        prereqs = [_clean_id(p) for p in prerequisites]
+        if any(p is None for p in prereqs):
+            raise ValueError("prerequisites must be non-empty strings")
+
+        self.course_id = cid
+        self.capacity = capacity
+        self.prerequisites = frozenset(p for p in prereqs if p is not None)
+        self._records = records
+        self._enrolled: dict[str, None] = {}  # insertion-ordered set
+        self._waitlist: list[str] = []  # front of the queue is index 0
+        self._waiting: set[str] = set()  # index over _waitlist for O(1) lookups
+        self._events: list[Event] = []
+
+    # ---------------------------------------------------------------- commands
 
     def enroll(self, learner_id: object) -> Result:
-        raise NotImplementedError("enroll")
+        lid, error = self._validate(learner_id)
+        if error:
+            return error
+        self._fill()  # promotions owed from eligibility changes go before newcomers
+
+        if lid in self._enrolled:
+            return Result(Outcome.ALREADY_ENROLLED, lid, f"{lid} is already enrolled.")
+        if lid in self._waiting:
+            position = self._waitlist.index(lid) + 1
+            return Result(
+                Outcome.ALREADY_WAITLISTED, lid, f"{lid} is #{position} on the waitlist.", position
+            )
+        missing = self._missing(lid)
+        if missing:
+            return Result(Outcome.PREREQUISITE_NOT_MET, lid, f"{lid} has not completed: {missing}.")
+        if len(self._enrolled) < self.capacity:
+            self._enrolled[lid] = None
+            self._log("ENROLLED", lid)
+            return Result(Outcome.ENROLLED, lid, f"{lid} enrolled in {self.course_id}.")
+
+        self._waitlist.append(lid)
+        self._waiting.add(lid)
+        position = len(self._waitlist)
+        self._log("WAITLISTED", lid, f"position {position}")
+        return Result(
+            Outcome.WAITLISTED, lid, f"{self.course_id} is full; {lid} is #{position}.", position
+        )
 
     def drop(self, learner_id: object) -> Result:
-        raise NotImplementedError("drop")
+        lid, error = self._validate(learner_id)
+        if error:
+            return error
+        self._fill()
+
+        if lid not in self._enrolled:
+            return Result(Outcome.NOT_ENROLLED, lid, f"{lid} is not enrolled in {self.course_id}.")
+        del self._enrolled[lid]
+        self._log("DROPPED", lid)
+        promoted = self._fill()
+        taker = promoted[0] if promoted else None
+        message = f"{lid} dropped {self.course_id}."
+        if taker:
+            message += f" {taker} promoted from the waitlist."
+        return Result(Outcome.DROPPED, lid, message, promoted=taker)
+
+    # ---------------------------------------------------------------- queries
 
     def snapshot(self) -> Snapshot:
-        raise NotImplementedError("snapshot")
+        return Snapshot(self.course_id, self.capacity, tuple(self._enrolled), tuple(self._waitlist))
 
     def events(self) -> tuple[Event, ...]:
-        raise NotImplementedError("events")
+        return tuple(self._events)
 
     def check_invariants(self) -> None:
-        raise NotImplementedError("check_invariants")
+        """Raise InvariantViolation if invariants 1-4 of DESIGN.md section 3 do not hold."""
+        problems = []
+        if len(self._enrolled) > self.capacity:
+            problems.append("over capacity")
+        if len(set(self._waitlist)) != len(self._waitlist) or set(self._waitlist) != self._waiting:
+            problems.append("waitlist has duplicates or its index is out of sync")
+        if self._waiting & self._enrolled.keys():
+            problems.append("learner both enrolled and waitlisted")
+        if len(self._enrolled) < self.capacity and any(map(self._eligible, self._waitlist)):
+            problems.append("open seat while an eligible learner waits")
+        if problems:
+            raise InvariantViolation("; ".join(problems))
+
+    # ---------------------------------------------------------------- internals
+
+    def _validate(self, learner_id: object) -> tuple[str, Result | None]:
+        lid = _clean_id(learner_id)
+        if lid is None:
+            message = "learner_id must be a non-empty string."
+            return "", Result(Outcome.INVALID_REQUEST, None, message)
+        if self._records.completed_courses(lid) is None:
+            return lid, Result(Outcome.UNKNOWN_LEARNER, lid, f"No learner with id {lid!r}.")
+        return lid, None
+
+    def _missing(self, lid: str) -> str:
+        """Comma-separated missing prerequisites, or "" if the learner is eligible."""
+        completed = self._records.completed_courses(lid)
+        if completed is None:
+            return "(unknown learner)"
+        return ", ".join(sorted(self.prerequisites - completed))
+
+    def _eligible(self, lid: str) -> bool:
+        return not self._missing(lid)
+
+    def _fill(self) -> list[str]:
+        """Give free seats to the earliest eligible waiting learners (skip and keep).
+
+        Learners passed over in favour of someone behind them stay where they are and get
+        a SKIPPED_INELIGIBLE event. If nobody waiting is eligible, nothing changes.
+        """
+        promoted = []
+        while len(self._enrolled) < self.capacity:
+            index = next((i for i, w in enumerate(self._waitlist) if self._eligible(w)), None)
+            if index is None:
+                break
+            for passed_over in self._waitlist[:index]:
+                self._log(
+                    "SKIPPED_INELIGIBLE", passed_over, f"missing {self._missing(passed_over)}"
+                )
+            lid = self._waitlist.pop(index)
+            self._waiting.discard(lid)
+            self._enrolled[lid] = None
+            self._log("PROMOTED", lid)
+            promoted.append(lid)
+        return promoted
+
+    def _log(self, kind: str, lid: str, detail: str = "") -> None:
+        self._events.append(Event(len(self._events) + 1, kind, lid, detail))
