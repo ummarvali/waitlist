@@ -8,7 +8,7 @@ ineligible when a seat opens is passed over and keeps their place (skip and keep
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 
 from .models import Event, InvariantViolation, LearnerRecords, Outcome, Result, Snapshot
@@ -59,24 +59,31 @@ class CourseOffering:
     # ---------------------------------------------------------------- commands
 
     def enroll(self, learner_id: object) -> Result:
-        with self._lock:
-            self._start_request()
-            try:
-                return self._with_promotions(self._enroll(learner_id))
-            finally:
-                self._lookups = None
+        return self._request(self._enroll, learner_id)
 
     def drop(self, learner_id: object) -> Result:
+        return self._request(self._drop, learner_id)
+
+    def _request(self, handler: Callable[[object], Result], learner_id: object) -> Result:
+        """Run one request atomically: under the lock, and all or nothing.
+
+        If the records system raises part-way through (for example, after fill has already
+        promoted someone), every change the request made is undone before the exception
+        propagates, so the caller never gets an error for a change that happened.
+        """
         with self._lock:
-            self._start_request()
+            self._promoted = []
+            self._lookups = {}
+            saved = (dict(self._enrolled), list(self._waitlist), len(self._events))
             try:
-                return self._with_promotions(self._drop(learner_id))
+                return self._with_promotions(handler(learner_id))
+            except BaseException:
+                self._enrolled, self._waitlist = saved[0], saved[1]
+                self._waiting = set(saved[1])
+                del self._events[saved[2] :]
+                raise
             finally:
                 self._lookups = None
-
-    def _start_request(self) -> None:
-        self._promoted = []
-        self._lookups = {}
 
     def _with_promotions(self, result: Result) -> Result:
         """Report every promotion this request made, including one owed from before it."""

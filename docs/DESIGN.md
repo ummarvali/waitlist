@@ -1,6 +1,6 @@
 # Design: enrollment and waitlist for one course offering
 
-Status: draft for review (step 2). Requirement IDs in brackets refer to
+Status: decisions A1-A10 confirmed by the candidate. Requirement IDs in brackets refer to
 [REQUIREMENTS.md](REQUIREMENTS.md).
 
 ## Decisions
@@ -96,6 +96,10 @@ each learner's record at most once, so eligibility is consistent for the whole r
 In memory only [PS-5]. Each public method holds one `threading.Lock` for its whole
 body, so check-then-act sequences (duplicate check, eligibility, capacity check, write,
 fill) are atomic [A8]. No locked method calls another, so the lock is not re-entrant.
+A request is also all or nothing: it copies the enrolled set, the waitlist and the event
+count when it starts, and if the records system raises part-way through, it restores them
+before the exception propagates. The copy costs time proportional to the class size per
+request, which is negligible for one offering.
 
 Mapping to a database, not built: one transaction per request; `SELECT ... FOR UPDATE`
 on the offering row serialises requests for that offering; `UNIQUE (offering_id,
@@ -112,7 +116,7 @@ inside the same transaction as the drop or enroll that triggered it.
 | Re-check at promotion [A3] | Check once at request | The brief says promote the earliest *eligible* learner |
 | Reject ineligible requests [A4] | Waitlist them | The brief says *eligible* learners join the waitlist |
 | Result codes [A10] | Exceptions | "Return clear results"; callers must handle every case |
-| One coarse lock [A8] | Fine-grained locks | Tiny critical sections; correctness is easy to argue |
+| One coarse lock [A8] | Fine-grained locks | Correctness is easy to argue. Cost: requests for one offering run one at a time, including their records lookups ([LIMITATIONS](LIMITATIONS.md) 9) |
 
 Assumptions: "a learner may enroll only once" means one active record per learner, either
 a seat or a waitlist place; a learner who drops may enroll again and is treated as a new

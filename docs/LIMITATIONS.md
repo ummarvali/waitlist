@@ -18,7 +18,10 @@ payments, are not listed. Where an item came from the step 8 self-audit, its fin
    fill, or run a periodic sweep.
 2. **A records-system failure raises (B6, not fixed: candidate's decision).** If
    `LearnerRecords.completed_courses` raises, `enroll` or `drop` raises the same exception
-   instead of returning a `Result`. The lock is released and state is unchanged. The
+   instead of returning a `Result`. The lock is released, and every change the request had
+   already made, such as a drop or a promotion, is undone first, so state is unchanged
+   (`test_records_failure_during_drop_undoes_the_drop`,
+   `test_records_failure_after_an_owed_promotion_undoes_the_promotion`). The
    candidate treats this as an infrastructure failure, not a bad request. Follow-up: decide
    on retry and timeout behaviour at the integration boundary.
 3. **"Enroll only once" is an interpretation.** The brief says "A learner may enroll only
@@ -38,7 +41,7 @@ payments, are not listed. Where an item came from the step 8 self-audit, its fin
 7. **Ids are exact.** Learner and course ids are case-sensitive; only surrounding
    whitespace is ignored. `cs101` does not satisfy `CS101`.
 
-## Design decisions not yet confirmed
+## Design decisions
 
 8. **Decisions A3 to A10 started as AI recommendations.** The candidate decided A1 (skip
    and keep) and A2 (all listed prerequisites). A3 follows from A1. The candidate reviewed and
