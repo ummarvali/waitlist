@@ -11,11 +11,14 @@ an eval gate) come from a prompt playbook that the AI drafted with the candidate
 this session started. Before that, the candidate built a first attempt at the same task
 with AI in a separate repository; this repository was rebuilt from an empty README through
 the prompts below. The candidate sent each prompt, with the edits and gaps shown below,
-and made the decisions recorded as theirs. Every gate below was run by the AI.
+and made the decisions recorded as theirs. Every gate below was run by the AI; the
+candidate's own checks are in [CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md).
 
 **How to read this file:** the summary table gives each step at a glance. The log below it
 has each prompt verbatim, typos and unfilled placeholders included, then the AI's response,
-the gate evidence and the candidate's response. The log covers prompts P0 to P11.
+the gate evidence and the candidate's response. The log covers prompts P0 to P13: every
+prompt that changed this repository. Messages that only asked the AI to explain, review or
+score the work, or to edit this record, are not listed.
 
 **Sensitive data:** none. Prompts contain only the brief and this repository.
 
@@ -35,6 +38,8 @@ the gate evidence and the candidate's response. The log covers prompts P0 to P11
 | 9 | P9 fixes (second attempt) | Test-first fixes for B1-B4 | Accepted without comments | `service.py`, `models.py`, `DESIGN.md`, tests | Each new test failed first; all gates pass after each fix; CI green |
 | 10 | P10 deliverables | This file, `LIMITATIONS.md`, `TRACEABILITY.md` | Accepted without comments | `docs/` | see P10 |
 | 11 | P11 "fix all the things" | Re-enrolment documented and tested; randomized model test; checker tests; mutants re-run | Accepted without comments | `tests/test_invariants.py`, `tests/test_enroll.py`, `DESIGN.md` §6, `LIMITATIONS.md`, `TRACEABILITY.md`, README | 64 passed; 10 of 10 mutants caught, each by at least 3 tests |
+| 12 | P12 "fix all the gaps" (except the human review) | One records lookup per learner per request; UTC timestamps on events; DESIGN and LIMITATIONS wording corrections | Accepted without comments | `service.py`, `models.py`, `tests/test_drop_and_promotion.py`, `DESIGN.md`, `LIMITATIONS.md`, `TRACEABILITY.md` | Each new test failed first; 66 passed; CI 7 of 7 green. Re-run 2026-12-03: all gates pass, 10 of 10 mutants caught |
+| 13 | P13 candidate review | Review template; draft of review §1-§5 from the candidate's log; §6 and DESIGN A4-A10 after the candidate's decision; traceability correction | **Candidate decided** A4-A10 (kept all); accepted the drafted explanations | `CANDIDATE_REVIEW.md`, `DESIGN.md`, `LIMITATIONS.md`, `TRACEABILITY.md`, README | Checks run by the candidate; the AI re-ran each and got the same counts; CI 7 of 7 green |
 
 ## Log
 
@@ -545,3 +550,93 @@ afterwards (`cmp` identical):
 | M8 repeated drop allowed | 3 | 6 | caught |
 | M9 skip and remove | 2 | 4 | caught |
 | M10 no fill before enroll | 1 | 3 | caught |
+
+### P12: Close the gaps found in the end-to-end review (2026-12-02, 18:44 UTC)
+
+```text
+except the human review fix all the gaps and do a full end to end review again and score this
+```
+
+**Scope taken:** the gaps from the AI's previous review that did not need the candidate.
+The candidate's own verification and decisions A4-A10 were left to the candidate.
+
+**Response:**
+- **One records lookup per learner per request** (`ac1cf36`). `enroll` and `drop` asked the
+  records system about the same learner up to three times (validation, prerequisite check,
+  skip logging). A per-request cache now gives one lookup per learner and one consistent
+  view of eligibility for the whole request. New test
+  `test_each_request_looks_each_learner_up_at_most_once`.
+- **UTC timestamp on every event** (`1e352b0`), for the audit log. CLI output unchanged.
+  New test `test_events_carry_utc_timestamps_in_order`.
+- **DESIGN corrections** (`8a4bfcd`): when tests call `check_invariants()`, invariant 4
+  holds after every *validated* request, the one-lookup rule, the event timestamp.
+- **LIMITATIONS and test markers** (`685a0f5`): pending decisions are A4-A10, not A3-A10;
+  the two new tests carry no acceptance-criterion marker, because they test neither.
+
+**Gate (2026-12-02):** each new test failed on the previous code first. 66 passed; ruff,
+ruff format and mypy clean; CLI demo identical; CI 7 of 7 green on `main`.
+
+**Effect on the P5 evidence:** the lookup cache lives on the offering, so it is shared state
+that the lock now also protects. With the lock removed from `enroll`, 3 concurrency tests
+fail instead of the 2 recorded at P5: `test_many_threads_enrolling_into_few_seats` now fails
+too, with `TypeError: 'NoneType' object does not support item assignment`. The candidate
+found this difference in their own run ([CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md) §4).
+
+**Gate re-run (2026-12-03, while writing this entry):** all gates pass; with the lock
+removed from `enroll`, 3 failed and 1 passed on 3 of 3 runs; the 10 mutants from step 6:
+
+| Mutant | Step 11 | 2026-12-03 |
+| --- | --- | --- |
+| M1 LIFO | 11 failed | 11 failed |
+| M2 capacity `<=` | 22 failed, 9 errors | 23 failed, 9 errors |
+| M3 no duplicate-enroll check | 6 | 6 |
+| M4 no duplicate-waitlist check | 4 | 4 |
+| M5 no prerequisite check | 6 | 6 |
+| M6 no re-check at promotion | 8 | 9 |
+| M7 no promotion on drop | 9 failed, 1 error | 10 failed, 2 errors |
+| M8 repeated drop allowed | 6 | 6 |
+| M9 skip and remove | 4 | 4 |
+| M10 no fill before enroll | 3 | 3 |
+
+The randomized model test catches all 10. `service.py` was restored after each mutant and
+`git status` was clean.
+
+**Candidate's response to step 12:** no review comments.
+
+### P13: Candidate review (2026-12-03, 11:29 to 12:15 UTC)
+
+The candidate ran their own checks on their machine, using commands the AI suggested, and
+kept the raw log ([review-log.txt](review-log.txt)). Then, verbatim (the output of
+`uname -a` is shortened to remove the machine's name):
+
+```text
+give me a templete with records ...i will add my human touch
+```
+```text
+uname -a
+[Linux ... 6.6.87.2-microsoft-standard-WSL2 ... x86_64 GNU/Linux] ..this is the sytem info ..for the rest you answer i will review it as you know the facts for all of this
+```
+```text
+keep all ..i need you to focus more on the words mention here ..for example this one only enrolled learners can drop 	"Dropping an enrolled learner opens a seat", and invalid drops "return clear results"..so i ask there should no option avalaible for not enrolled correct
+```
+```text
+fix traceability
+```
+
+**Response:**
+- A template with the candidate's recorded counts filled in and every explanation left blank.
+  It was first committed unfilled; the candidate removed it (`41c32f4`).
+- At first the AI declined to write the candidate's explanations and offered questions to
+  answer instead. After the second message it drafted sections 1-5 of
+  [CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md) from the candidate's log, re-running each check
+  itself to confirm the counts, and the file says which parts the AI drafted.
+- For A4-A10 the AI quoted the brief sentence behind each recommendation and recommended
+  keeping all seven. The candidate replied "keep all"; DESIGN.md marks them "Confirmed by
+  candidate". The AI confirmed that a learner who is not enrolled cannot drop: they get
+  `NOT_ENROLLED` and nothing changes, as three existing tests show.
+- At "fix traceability", AC-10, DL-4 and DL-5 were marked Partial because P12 was not yet
+  logged. This entry and P12 close that gap, and those rows are Met again.
+
+**Gate:** docs only; 66 passed; CI 7 of 7 green (PR #2).
+
+**Candidate's response to step 13:** decided A4-A10 (keep all); merged PR #2.
