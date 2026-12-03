@@ -40,11 +40,10 @@ payments, are not listed. Where an item came from the step 8 self-audit, its fin
 
 ## Design decisions not yet confirmed
 
-8. **DESIGN.md decisions A4 to A10 are AI recommendations marked "pending confirmation".**
-   The candidate decided A1 (skip and keep) and A2 (all listed prerequisites). A3 is an
-   AI recommendation that follows from A1. The rest were applied as recommended and have
-   not been reviewed. The AI also decided, at step 7, that a duplicate enroll counts as
-   success for the CLI (exit 0).
+8. **Decisions A3 to A10 started as AI recommendations.** The candidate decided A1 (skip
+   and keep) and A2 (all listed prerequisites). A3 follows from A1. The candidate reviewed and
+   confirmed A4 to A10 on 2026-12-03 ([CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md) §6). The AI
+   also decided, at step 7, that a duplicate enroll counts as success for the CLI (exit 0).
 
 ## Scale and concurrency
 
@@ -72,9 +71,19 @@ payments, are not listed. Where an item came from the step 8 self-audit, its fin
     including the randomized model test. Bugs outside those 10 are not measured.
 14. **Untested commands.** The README's Windows PowerShell lines were not run; CI runs the
     tests and the CLI smoke test on Windows under bash.
-15. **All recorded verification was run by the AI.** Every gate in AI_USAGE.md was run by
-    the AI that wrote the code, and the step 8 audit was a self-audit. No candidate-run
-    verification is recorded in the repository.
+15. **Most recorded verification was run by the AI.** Every gate in AI_USAGE.md was run by
+    the AI that wrote the code, and the step 8 audit was a self-audit. The candidate then
+    re-ran the suite, a scenario, three planted bugs and the lock removal on their own
+    machine ([CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md), raw log in
+    [review-log.txt](review-log.txt)). The candidate did not write predictions before those
+    runs.
 16. **The rubric file was not supplied.** The brief refers to
     `Course-Registration-Rubric-Score.md`, which was not available. The self-audit used the
     weights given in prompt P8 instead.
+17. **AI changes after P11 are not logged.** After step 11 the AI made four more commits at
+    the candidate's request: a per-request records lookup cache (`ac1cf36`), UTC timestamps
+    on events (`1e352b0`) and two documentation corrections (`8a4bfcd`, `685a0f5`). The
+    candidate chose not to add them to AI_USAGE.md, which covers P0-P11 only. Their tests
+    pass in CI, but no gate was recorded for them. Because of `ac1cf36`, removing the lock
+    from `enroll` now fails 3 concurrency tests, not the 2 recorded in P5
+    ([CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md) §4).

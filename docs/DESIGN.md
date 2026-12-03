@@ -10,13 +10,13 @@ Status: draft for review (step 2). Requirement IDs in brackets refer to
 | A1 | Ineligible learner at the front of the waitlist | **Skip and keep**: passed over for this seat, keeps their place, re-checked at every later promotion | Candidate, prompt 2 |
 | A2 | What "prerequisite" means | **All listed prerequisite courses completed** | Candidate, prompt 2 |
 | A3 | When eligibility is checked | On the enroll request and again at each promotion | Required by A1; AI recommendation |
-| A4 | Ineligible learner asks to enroll | Rejected; not enrolled, not waitlisted | AI recommendation, pending confirmation |
-| A5 | Duplicate enroll | Harmless repeat: current state returned, nothing changes | AI recommendation, pending confirmation |
-| A6 | Drop for a learner who is not enrolled | Rejected as `NOT_ENROLLED`; no waitlist withdrawal | AI recommendation, pending confirmation |
-| A7 | Interface | In-process Python service plus a thin stdin CLI | AI recommendation, pending confirmation |
-| A8 | Concurrency | One lock per offering, plus a focused concurrency test | AI recommendation, pending confirmation |
-| A9 | Rubric file not supplied | Proceed on the brief's stated priorities and disclose it | AI recommendation, pending confirmation |
-| A10 | Reporting bad requests | Result codes, never exceptions for request input | AI recommendation, pending confirmation |
+| A4 | Ineligible learner asks to enroll | Rejected; not enrolled, not waitlisted | Confirmed by candidate, 2026-12-03: the brief says "When the course is full, eligible learners join the waitlist" |
+| A5 | Duplicate enroll | Harmless repeat: current state returned, nothing changes | Confirmed by candidate, 2026-12-03: "duplicate enrollment requests do not create duplicate records" |
+| A6 | Drop for a learner who is not enrolled | Rejected as `NOT_ENROLLED`; no waitlist withdrawal | Confirmed by candidate, 2026-12-03: "Dropping an enrolled learner opens a seat"; invalid drops "return clear results" |
+| A7 | Interface | In-process Python service plus a thin stdin CLI | Confirmed by candidate, 2026-12-03: "a small service or command-line prototype with an in-memory store"; no frontend |
+| A8 | Concurrency | One lock per offering, plus a focused concurrency test | Confirmed by candidate, 2026-12-03: "add a focused concurrency test where practical" |
+| A9 | Rubric file not supplied | Proceed on the brief's stated priorities and disclose it | Confirmed by candidate, 2026-12-03: the rubric file was not supplied; the brief asks for candour |
+| A10 | Reporting bad requests | Result codes, never exceptions for request input | Confirmed by candidate, 2026-12-03: "Invalid requests ... return clear results without corrupting ... state" |
 
 ## 1. Service boundary
 

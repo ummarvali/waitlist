@@ -15,7 +15,8 @@ Design and policies: [docs/DESIGN.md](docs/DESIGN.md). Brief checklist:
 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), with evidence per sentence in
 [docs/TRACEABILITY.md](docs/TRACEABILITY.md). How AI was used, step by step:
 [docs/AI_USAGE.md](docs/AI_USAGE.md). Known limits and risks:
-[docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md). The candidate's own checks and decisions:
+[docs/CANDIDATE_REVIEW.md](docs/CANDIDATE_REVIEW.md).
 
 ## Setup
 
@@ -148,5 +149,7 @@ docs/
   DESIGN.md         decisions, invariants, promotion rule, concurrency
   AI_USAGE.md       prompts, responses, eval gates and decisions, step by step
   LIMITATIONS.md    limitations and follow-up risks
+  CANDIDATE_REVIEW.md  the candidate's own checks and decisions A4-A10
+  review-log.txt    raw terminal log of those checks
 .github/workflows/ci.yml   tests on Python 3.10-3.13 (Linux), Windows and macOS; ruff; mypy; CLI smoke test
 ```
