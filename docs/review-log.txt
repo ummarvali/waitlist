@@ -1,0 +1,175 @@
+$ python --version
+Python 3.12.3
+[exit 0]
+$ git log -1 --oneline
+7981e2f Update AI_USAGE.md
+[exit 0]
+$ python -m pytest -q
+..................................................................       [100%]
+66 passed in 0.37s
+[exit 0]
+$ python -m ruff check . && python -m mypy
+All checks passed!
+Success: no issues found in 5 source files
+[exit 0]
+NOTE: Prediction: capacity 1; alice, bob, carol enroll; bob loses CS101; alice drops. I expect ___ gets the seat and bob is ___
+$ python -m waitlist --capacity 1 --prereq CS101 < ~/my-scenario.txt
+learner alice: CS101
+learner bob: CS101
+learner carol: CS101
+ENROLLED: alice enrolled in CS201.
+WAITLISTED: CS201 is full; bob is #1.
+WAITLISTED: CS201 is full; carol is #2.
+learner bob: (no courses)
+DROPPED: alice dropped CS201. carol promoted from the waitlist.
+enrolled 1/1: carol
+waitlist: bob
+  1 ENROLLED           alice
+  2 WAITLISTED         bob position 1
+  3 WAITLISTED         carol position 2
+  4 DROPPED            alice
+  5 SKIPPED_INELIGIBLE bob missing CS101
+  6 PROMOTED           carol
+[exit 0]
+NOTE: Result vs prediction: ___
+NOTE: Bug A: promoted learner not removed from the waitlist index. I expect ___ to fail
+$ git diff --stat
+ src/waitlist/service.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[exit 0]
+$ python -m pytest -q | tail -15
+FAILED tests/test_concurrency.py::test_mixed_drops_and_enrolls_keep_capacity_and_fifo
+FAILED tests/test_invariants.py::test_random_sequences_match_a_simple_model_and_keep_invariants
+ERROR tests/test_drop_and_promotion.py::test_drop_promotes_earliest_waitlisted_learner
+ERROR tests/test_drop_and_promotion.py::test_successive_drops_promote_in_fifo_order
+ERROR tests/test_drop_and_promotion.py::test_events_record_drop_then_promotion_in_order
+ERROR tests/test_drop_and_promotion.py::test_ineligible_learner_at_front_is_skipped_and_keeps_place
+ERROR tests/test_drop_and_promotion.py::test_kept_learner_is_promoted_first_once_eligible_again
+ERROR tests/test_drop_and_promotion.py::test_waiter_who_regains_eligibility_beats_newcomer_to_free_seat
+ERROR tests/test_drop_and_promotion.py::test_drop_reports_every_learner_it_promotes_including_one_owed
+ERROR tests/test_drop_and_promotion.py::test_enroll_reports_a_promotion_it_triggered
+ERROR tests/test_drop_and_promotion.py::test_enrolled_learner_missing_from_records_can_still_drop
+ERROR tests/test_drop_and_promotion.py::test_events_carry_utc_timestamps_in_order
+ERROR tests/test_enroll.py::test_learner_who_dropped_can_enroll_again_and_joins_the_back
+ERROR tests/test_invalid_requests.py::test_repeated_drop_is_rejected_and_promotes_nobody_else
+3 failed, 63 passed, 12 errors in 0.30s
+[exit 0]
+NOTE: Bug B: waitlist position off by one. I expect ___
+$ git diff --stat
+ src/waitlist/service.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[exit 0]
+$ python -m pytest -q | tail -8
+E       AssertionError: assert 0 == 1
+E        +  where 0 = Result(outcome=<Outcome.ALREADY_WAITLISTED: 'ALREADY_WAITLISTED'>, learner_id='carol', message='carol is #0 on the waitlist.', position=0, promoted=()).position
+
+tests/test_enroll.py:66: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_drop_and_promotion.py::test_waiting_ineligible_learner_asking_again_keeps_position
+FAILED tests/test_enroll.py::test_duplicate_waitlist_request_keeps_original_position
+2 failed, 64 passed in 0.33s
+[exit 0]
+NOTE: Bug C: string prerequisites accepted again. I expect ___
+$ git diff --stat
+ src/waitlist/service.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[exit 0]
+$ python -m pytest -q | tail -8
+        # Step 8 finding B4: "CS101" would otherwise become the prerequisites C, S, 1 and 0.
+>       with pytest.raises(ValueError, match="prerequisites"):
+E       Failed: DID NOT RAISE ValueError
+
+tests/test_invalid_requests.py:85: Failed
+=========================== short test summary info ============================
+FAILED tests/test_invalid_requests.py::test_a_single_string_as_prerequisites_is_refused
+1 failed, 65 passed in 0.33s
+[exit 0]
+$ git status --short
+[exit 0]
+NOTE: Removing the lock from enroll. I expect the concurrency tests to ___
+$ git diff | grep '^[-+] '
+-        with self._lock:
++        if True:
+[exit 0]
+$ python -m pytest -q tests/test_concurrency.py | tail -1
+3 failed, 1 passed in 0.12s
+[exit 0]
+$ python -m pytest -q tests/test_concurrency.py | tail -1
+3 failed, 1 passed in 0.11s
+[exit 0]
+$ python -m pytest -q tests/test_concurrency.py | tail -1
+3 failed, 1 passed in 0.11s
+[exit 0]
+NOTE: Why the tests need the 1 ms sleep: ___
+===== RUN 2: with predictions and fixed exit codes =====
+NOTE: Prediction: <who gets the seat, and where bob ends up>
+$ python -m waitlist --capacity 1 --prereq CS101 < ~/my-scenario.txt
+learner alice: CS101
+learner bob: CS101
+learner carol: CS101
+ENROLLED: alice enrolled in CS201.
+WAITLISTED: CS201 is full; bob is #1.
+WAITLISTED: CS201 is full; carol is #2.
+learner bob: (no courses)
+DROPPED: alice dropped CS201. carol promoted from the waitlist.
+enrolled 1/1: carol
+waitlist: bob
+  1 ENROLLED           alice
+  2 WAITLISTED         bob position 1
+  3 WAITLISTED         carol position 2
+  4 DROPPED            alice
+  5 SKIPPED_INELIGIBLE bob missing CS101
+  6 PROMOTED           carol
+[exit 0]
+NOTE: Matched? <yes/no and why>
+NOTE: Bug A prediction: <which tests fail, roughly how many>
+$ python -m pytest -q | tail -3
+ERROR tests/test_enroll.py::test_learner_who_dropped_can_enroll_again_and_joins_the_back
+ERROR tests/test_invalid_requests.py::test_repeated_drop_is_rejected_and_promotes_nobody_else
+3 failed, 63 passed, 12 errors in 0.31s
+[exit 1]
+NOTE: Bug A prediction: <which tests fail, roughly how many>
+$ python -m pytest -q | tail -3
+ERROR tests/test_enroll.py::test_learner_who_dropped_can_enroll_again_and_joins_the_back
+ERROR tests/test_invalid_requests.py::test_repeated_drop_is_rejected_and_promotes_nobody_else
+3 failed, 63 passed, 12 errors in 0.30s
+[exit 1]
+NOTE: Bug B prediction: <…>
+$ python -m pytest -q | tail -4
+=========================== short test summary info ============================
+FAILED tests/test_drop_and_promotion.py::test_waiting_ineligible_learner_asking_again_keeps_position
+FAILED tests/test_enroll.py::test_duplicate_waitlist_request_keeps_original_position
+2 failed, 64 passed in 0.35s
+[exit 1]
+NOTE: Bug C prediction: <…>
+$ python -m pytest -q | tail -3
+=========================== short test summary info ============================
+FAILED tests/test_invalid_requests.py::test_a_single_string_as_prerequisites_is_refused
+1 failed, 65 passed in 0.34s
+[exit 1]
+NOTE: Lock prediction: <…>
+$ python -m pytest -q tests/test_concurrency.py | tail -1
+3 failed, 1 passed in 0.11s
+[exit 1]
+$ python -m pytest -q tests/test_concurrency.py | tail -1
+3 failed, 1 passed in 0.11s
+[exit 1]
+$ python -m pytest -q tests/test_concurrency.py | tail -1
+3 failed, 1 passed in 0.11s
+[exit 1]
+NOTE: Why the 1 ms sleep is needed: <your explanation>
+$ git status --short
+[exit 0]
+NOTE: Lock prediction: <…>
+$ python -m pytest -q tests/test_concurrency.py | tail -1
+3 failed, 1 passed in 0.11s
+[exit 1]
+$ python -m pytest -q tests/test_concurrency.py | tail -1
+3 failed, 1 passed in 0.11s
+[exit 1]
+$ python -m pytest -q tests/test_concurrency.py | tail -1
+3 failed, 1 passed in 0.12s
+[exit 1]
+NOTE: Why the 1 ms sleep is needed: <your explanation>
+$ git status --short
+[exit 0]
