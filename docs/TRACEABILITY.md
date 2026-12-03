@@ -10,7 +10,7 @@ missing).
 
 | ID | Brief sentence (short form) | Status | Evidence |
 | --- | --- | --- | --- |
-| OBJ-1 | One bounded feature, AI as engineering assistant | Met | `src/waitlist/service.py`; [AI_USAGE.md](AI_USAGE.md) P0-P11 |
+| OBJ-1 | One bounded feature, AI as engineering assistant | Met | `src/waitlist/service.py`; [AI_USAGE.md](AI_USAGE.md) P0-P13 |
 | OBJ-2 | Task decomposition, review of AI output, independent verification | Met | Decomposition: AI_USAGE summary table (gated steps). Review of AI output: the candidate overruled A1, rejected B5 and B6, and confirmed A4-A10. Independent verification: the candidate re-ran tests, a scenario, three planted bugs and the lock removal ([CANDIDATE_REVIEW](CANDIDATE_REVIEW.md), [review-log.txt](review-log.txt)) |
 | OBJ-3 | A reliable slice, not a platform | Met | DESIGN §1 out-of-scope list; README project layout |
 | PS-1 | Enrollment, drop, FIFO promotion for one offering | Met | `CourseOffering.enroll`, `drop`, `_fill`; `test_successive_drops_promote_in_fifo_order`, `test_waitlist_order_follows_request_order` |
@@ -28,8 +28,8 @@ missing).
 | AC-6 | Invalid requests and duplicate drops: clear results, no corruption | Met | `test_invalid_id_on_enroll_is_rejected_and_changes_nothing`, `test_invalid_id_on_drop_is_rejected_and_changes_nothing`, `test_unknown_learner_is_rejected`, `test_repeated_drop_is_rejected_and_promotes_nobody_else`, `test_drop_of_waitlisted_learner_is_rejected`, `test_rejected_enrolls_leave_state_unchanged`; `check_invariants()` after every test (`tests/conftest.py`), and `test_checker_detects_each_kind_of_corruption` proves the check catches each kind of corrupted state |
 | AC-7 | Tests cover capacity, full, duplicates, FIFO, prerequisite failure, invalid/repeated drops | Met | Available: `test_enroll_succeeds_when_capacity_remains`. Full: `test_full_course_waitlists_eligible_learner`. Duplicates: `test_duplicate_enroll_creates_no_second_record`. FIFO: `test_successive_drops_promote_in_fifo_order`. Prerequisite: `test_prerequisite_failure_with_free_seat`. Drops: `test_invalid_id_on_drop_is_rejected_and_changes_nothing`, `test_repeated_drop_is_rejected_and_promotes_nobody_else` |
 | AC-8 | Locking pattern and a focused concurrency test where practical | Met | `threading.Lock` per offering (DESIGN §5); `tests/test_concurrency.py` (4 tests); lock-removal table in AI_USAGE P5 |
-| AC-9 | Use AI for at least one engineering activity | Met | AI_USAGE P1-P11: requirements, design, tests, implementation, concurrency, mutation testing, CLI and CI, audit, fixes, documentation |
-| AC-10 | Record prompts, responses, accept/edit/reject, verification | Partial | AI_USAGE for P0-P11: prompts verbatim, summary table (accepted, edited or rejected per step), gate evidence per step. Gap: four AI commits made after P11 (`ac1cf36`, `1e352b0`, `8a4bfcd`, `685a0f5`) are not in the log ([LIMITATIONS](LIMITATIONS.md) 17) |
+| AC-9 | Use AI for at least one engineering activity | Met | AI_USAGE P1-P13: requirements, design, tests, implementation, concurrency, mutation testing, CLI and CI, audit, fixes, documentation, review drafting |
+| AC-10 | Record prompts, responses, accept/edit/reject, verification | Met | AI_USAGE: every prompt that changed the repository (P0-P13) verbatim, summary table (accepted, edited or rejected per step), gate evidence per step |
 | SB-1 | Only one offering's enroll/drop/promotion slice | Met | One `CourseOffering`; DESIGN §1 |
 | SB-2 | No frontend, catalog, payments, identity, multi-term, deployment, new database | Met | README project layout: none of these exist |
 | SB-3 | No separate greenfield/brownfield/ambiguous scenarios | Met | One implementation |
@@ -38,8 +38,8 @@ missing).
 | DL-1 | Runnable code and focused automated tests | Met | 66 tests; CI workflow `.github/workflows/ci.yml` (7 jobs green, AI_USAGE P7 and P9) |
 | DL-2 | Design spec: boundary, data/API, invariants, promotion rule, concurrency/persistence, assumptions | Met | [DESIGN.md](DESIGN.md) §1-§6, one section per topic |
 | DL-3 | Proportionate to the feature | Met | DESIGN.md is about 2 pages |
-| DL-4 | AI record: prompts, responses, accept/edit/reject, files or decisions informed | Partial | AI_USAGE summary table ("Files informed" column) and log for P0-P11. Gap: four AI commits made after P11 (`ac1cf36`, `1e352b0`, `8a4bfcd`, `685a0f5`) are not in the log ([LIMITATIONS](LIMITATIONS.md) 17) |
-| DL-5 | Verification evidence for AI-assisted changes | Partial | AI_USAGE gate lines per step; P5 lock-removal table; P6 mutant table; P7 fresh clone; P9 before/after table. The four later commits have tests and pass CI, but no recorded gate; P5 is out of date as a result (CANDIDATE_REVIEW §4) |
+| DL-4 | AI record: prompts, responses, accept/edit/reject, files or decisions informed | Met | AI_USAGE summary table ("Files informed" column) and log |
+| DL-5 | Verification evidence for AI-assisted changes | Met | AI_USAGE gate lines per step; P5 lock-removal table; P6 mutant table; P7 fresh clone; P9 before/after table; P12 re-run, including why the P5 count is now 3 |
 | DL-6 | Setup and run instructions, with test commands | Met | [README.md](../README.md) "Setup" and "Running the tests"; followed literally from a fresh clone (AI_USAGE P7) |
 | DL-7 | Concise limitations and follow-up risks | Met | [LIMITATIONS.md](LIMITATIONS.md) |
 | CE-1 | Understand the starter first | Met | No starter supplied; recorded in REQUIREMENTS notes and AI_USAGE P1 |
