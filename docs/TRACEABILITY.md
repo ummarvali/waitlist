@@ -11,7 +11,7 @@ missing).
 | ID | Brief sentence (short form) | Status | Evidence |
 | --- | --- | --- | --- |
 | OBJ-1 | One bounded feature, AI as engineering assistant | Met | `src/waitlist/service.py`; [AI_USAGE.md](AI_USAGE.md) P0-P11 |
-| OBJ-2 | Task decomposition, review of AI output, independent verification | Partial | Decomposition: AI_USAGE summary table (gated steps). Review of AI output: the candidate overruled A1 and rejected B5 and B6. Independent verification: every recorded gate was run by the AI; none by the candidate ([LIMITATIONS](LIMITATIONS.md) 15) |
+| OBJ-2 | Task decomposition, review of AI output, independent verification | Met | Decomposition: AI_USAGE summary table (gated steps). Review of AI output: the candidate overruled A1, rejected B5 and B6, and confirmed A4-A10. Independent verification: the candidate re-ran tests, a scenario, three planted bugs and the lock removal ([CANDIDATE_REVIEW](CANDIDATE_REVIEW.md), [review-log.txt](review-log.txt)) |
 | OBJ-3 | A reliable slice, not a platform | Met | DESIGN §1 out-of-scope list; README project layout |
 | PS-1 | Enrollment, drop, FIFO promotion for one offering | Met | `CourseOffering.enroll`, `drop`, `_fill`; `test_successive_drops_promote_in_fifo_order`, `test_waitlist_order_follows_request_order` |
 | PS-2 | A learner may enroll only once | Met | Read as one active record per learner (DESIGN §6; [LIMITATIONS](LIMITATIONS.md) 3). `test_duplicate_enroll_creates_no_second_record`, `test_same_learner_enrolling_concurrently_gets_one_record`, `test_learner_who_dropped_can_enroll_again_and_joins_the_back` |
@@ -45,11 +45,11 @@ missing).
 | CE-1 | Understand the starter first | Met | No starter supplied; recorded in REQUIREMENTS notes and AI_USAGE P1 |
 | CE-2 | No starter: fallback, no frontend | Met | `src/waitlist/cli.py`; no frontend |
 | CE-3 | State what happens when an ineligible learner reaches the front | Met | DESIGN A1 and §4; `test_ineligible_learner_at_front_is_skipped_and_keeps_place` |
-| CE-4 | Use AI, but independently review and verify its suggestions | Partial | AI-run gates are recorded per step. No candidate-run verification is recorded (LIMITATIONS 15) |
-| CE-5 | Be candid about AI's contribution and your changes or rejections | Partial | AI_USAGE disclosure and summary table. Candidate changes so far: A1 skip and keep; B5 and B6 rejected. Further review is for the candidate's section |
+| CE-4 | Use AI, but independently review and verify its suggestions | Met | AI-run gates per step (AI_USAGE); candidate-run checks in [CANDIDATE_REVIEW](CANDIDATE_REVIEW.md) §1-§4 with the raw log; design decisions reviewed in §6 |
+| CE-5 | Be candid about AI's contribution and your changes or rejections | Met | AI_USAGE disclosure and summary table; CANDIDATE_REVIEW states which parts the AI drafted. Candidate changes: A1 skip and keep; B5 and B6 rejected; A4-A10 confirmed |
 | CE-6 | No credentials, secrets or unnecessary sensitive data | Met | AI_USAGE "Sensitive data: none"; prompts contain only the brief and this repository |
 | CE-7 | Prioritise correct capacity and queue behaviour, tests, review | Met | Small surface (two commands); invariant checks; P5 and P6 evidence |
-| CE-8 | Submit implementation and all deliverables together | Partial | All deliverables are on branch `feature/waitlist`; complete once merged to `main` |
+| CE-8 | Submit implementation and all deliverables together | Met | All deliverables are on `main` (PR #1 merged, then the candidate review) |
 | TB-1 | Suggested effort 7-8 hours | n/a | The step log runs 16:52 to about 18:15 UTC on 2026-12-02, after earlier planning and a first attempt (AI_USAGE disclosure) |
 | TB-2 | Focus on workflow, tests, design, AI record | Met | Commit history: requirements, design, tests, implementation, record |
 | TB-3 | Use the scorecard in Course-Registration-Rubric-Score.md | Not supplied | File not provided (REQUIREMENTS notes; LIMITATIONS 16). The step 8 audit used the weights given in prompt P8 |
