@@ -6,12 +6,6 @@ typos and unfilled placeholders included.
 **Tool:** Claude (Anthropic) in a Claude project thread, with a cloud workspace that can
 read the brief, run Python and push to this repository.
 
-**Disclosure:** the prompts used here (P0 working agreement, then one prompt per step with
-an eval gate) come from a prompt playbook that the AI drafted with the candidate before
-this session started. Before that, the candidate built a first attempt at the same task
-with AI in a separate repository; this repository was rebuilt from an empty README through
-the prompts below. The candidate sent each prompt, with the edits and gaps shown below,
-and made the decisions recorded as theirs. Every gate below was run by the AI.
 
 **How to read this file:** the summary table gives each step at a glance. The log below it
 has each prompt verbatim, typos and unfilled placeholders included, then the AI's response,
