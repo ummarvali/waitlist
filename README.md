@@ -11,6 +11,24 @@ for the "Course Waitlist" AI-assisted engineering assessment.
 - **Skip and keep:** a waiting learner who is not eligible when a seat opens is passed
   over for that seat but keeps their place, and is checked again at the next promotion.
 
+## For reviewers
+
+Read these three, in order (about 15 minutes):
+
+1. **This README:** what the slice does, setup, and the commands that run the tests.
+2. **[docs/DESIGN.md](docs/DESIGN.md):** decisions A1-A10, invariants, the promotion rule,
+   concurrency and persistence (about 2 pages).
+3. **[docs/CANDIDATE_REVIEW.md](docs/CANDIDATE_REVIEW.md):** the checks the candidate ran
+   on their own machine, and their decisions.
+
+The rest is supporting evidence, for checking any claim:
+[TRACEABILITY.md](docs/TRACEABILITY.md) maps every sentence of the brief to a file, test
+or recorded result; [AI_USAGE.md](docs/AI_USAGE.md) has every prompt that changed this
+repository, verbatim, with what was accepted, edited or rejected and how it was verified;
+[LIMITATIONS.md](docs/LIMITATIONS.md) lists the known limits and follow-up risks.
+
+## Documents
+
 Design and policies: [docs/DESIGN.md](docs/DESIGN.md). Brief checklist:
 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), with evidence per sentence in
 [docs/TRACEABILITY.md](docs/TRACEABILITY.md). How AI was used, step by step:

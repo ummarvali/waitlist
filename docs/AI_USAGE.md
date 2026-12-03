@@ -16,7 +16,7 @@ candidate's own checks are in [CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md).
 
 **How to read this file:** the summary table gives each step at a glance. The log below it
 has each prompt verbatim, typos and unfilled placeholders included, then the AI's response,
-the gate evidence and the candidate's response. The log covers prompts P0 to P14: every
+the gate evidence and the candidate's response. The log covers prompts P0 to P15: every
 prompt that changed this repository. Messages that only asked the AI to explain, review or
 score the work, or to edit this record, are not listed.
 
@@ -41,6 +41,7 @@ score the work, or to edit this record, are not listed.
 | 12 | P12 "fix all the gaps" (except the human review) | One records lookup per learner per request; UTC timestamps on events; DESIGN and LIMITATIONS wording corrections | Accepted without comments | `service.py`, `models.py`, `tests/test_drop_and_promotion.py`, `DESIGN.md`, `LIMITATIONS.md`, `TRACEABILITY.md` | Each new test failed first; 66 passed; CI 7 of 7 green. Re-run 2026-12-03: all gates pass, 10 of 10 mutants caught |
 | 13 | P13 candidate review | Review template; draft of review §1-§5 from the candidate's log; §6 and DESIGN A4-A10 after the candidate's decision; traceability correction | **Candidate decided** A4-A10 (kept all); accepted the drafted explanations | `CANDIDATE_REVIEW.md`, `DESIGN.md`, `LIMITATIONS.md`, `TRACEABILITY.md`, README | Checks run by the candidate; the AI re-ran each and got the same counts; CI 7 of 7 green |
 | 14 | P14 "fix all" (findings F1-F4 of an AI review) | All-or-nothing requests when the records system fails; three wording fixes | Accepted without comments | `service.py`, `tests/test_invalid_requests.py`, `DESIGN.md` §5-§6, `LIMITATIONS.md`, `TRACEABILITY.md` | 2 new tests failed first; 68 passed; 10 of 10 mutants caught; removing the undo fails exactly the 2 new tests |
+| 15 | P15 reviewer guide | "For reviewers" reading order at the top of the README | Accepted without comments | `README.md` | 68 passed, including the README demo test; every relative link resolves |
 
 ## Log
 
@@ -684,3 +685,21 @@ command used in [CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md) §4 (replace the firs
 (3 of 3 runs), compared with 3 when it removed the lock from `enroll` only.
 
 **Candidate's response to step 14:** no review comments.
+
+### P15: Reading order for reviewers (2026-12-03, 12:58 UTC)
+
+The AI had suggested a short reading guide in the README so the documents read as focused
+evidence rather than volume. The candidate replied:
+
+```text
+all the evidance and readme docs are clear right .? and make sure this is realyy important for me ..so all checks should be done and all ask should be met and all evidance must be recorded ....and score should be 9.5 for 10
+```
+
+**Response:** a "For reviewers" section at the top of the README: read the README, then
+DESIGN.md, then CANDIDATE_REVIEW.md; TRACEABILITY, AI_USAGE and LIMITATIONS are named as
+supporting evidence. No other file changed.
+
+**Gate:** 68 passed, including `test_readme_shows_the_real_demo_output`; ruff, ruff
+format and mypy clean; every relative link in the README and `docs/` resolves.
+
+**Candidate's response to step 15:** no review comments.
