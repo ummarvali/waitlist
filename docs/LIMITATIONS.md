@@ -80,3 +80,10 @@ payments, are not listed. Where an item came from the step 8 self-audit, its fin
 16. **The rubric file was not supplied.** The brief refers to
     `Course-Registration-Rubric-Score.md`, which was not available. The self-audit used the
     weights given in prompt P8 instead.
+17. **AI changes after P11 are not logged.** After step 11 the AI made four more commits at
+    the candidate's request: a per-request records lookup cache (`ac1cf36`), UTC timestamps
+    on events (`1e352b0`) and two documentation corrections (`8a4bfcd`, `685a0f5`). The
+    candidate chose not to add them to AI_USAGE.md, which covers P0-P11 only. Their tests
+    pass in CI, but no gate was recorded for them. Because of `ac1cf36`, removing the lock
+    from `enroll` now fails 3 concurrency tests, not the 2 recorded in P5
+    ([CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md) §4).
