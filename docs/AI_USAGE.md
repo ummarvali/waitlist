@@ -16,7 +16,7 @@ candidate's own checks are in [CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md).
 
 **How to read this file:** the summary table gives each step at a glance. The log below it
 has each prompt verbatim, typos and unfilled placeholders included, then the AI's response,
-the gate evidence and the candidate's response. The log covers prompts P0 to P13: every
+the gate evidence and the candidate's response. The log covers prompts P0 to P14: every
 prompt that changed this repository. Messages that only asked the AI to explain, review or
 score the work, or to edit this record, are not listed.
 
@@ -40,6 +40,7 @@ score the work, or to edit this record, are not listed.
 | 11 | P11 "fix all the things" | Re-enrolment documented and tested; randomized model test; checker tests; mutants re-run | Accepted without comments | `tests/test_invariants.py`, `tests/test_enroll.py`, `DESIGN.md` §6, `LIMITATIONS.md`, `TRACEABILITY.md`, README | 64 passed; 10 of 10 mutants caught, each by at least 3 tests |
 | 12 | P12 "fix all the gaps" (except the human review) | One records lookup per learner per request; UTC timestamps on events; DESIGN and LIMITATIONS wording corrections | Accepted without comments | `service.py`, `models.py`, `tests/test_drop_and_promotion.py`, `DESIGN.md`, `LIMITATIONS.md`, `TRACEABILITY.md` | Each new test failed first; 66 passed; CI 7 of 7 green. Re-run 2026-12-03: all gates pass, 10 of 10 mutants caught |
 | 13 | P13 candidate review | Review template; draft of review §1-§5 from the candidate's log; §6 and DESIGN A4-A10 after the candidate's decision; traceability correction | **Candidate decided** A4-A10 (kept all); accepted the drafted explanations | `CANDIDATE_REVIEW.md`, `DESIGN.md`, `LIMITATIONS.md`, `TRACEABILITY.md`, README | Checks run by the candidate; the AI re-ran each and got the same counts; CI 7 of 7 green |
+| 14 | P14 "fix all" (findings F1-F4 of an AI review) | All-or-nothing requests when the records system fails; three wording fixes | Accepted without comments | `service.py`, `tests/test_invalid_requests.py`, `DESIGN.md` §5-§6, `LIMITATIONS.md`, `TRACEABILITY.md` | 2 new tests failed first; 68 passed; 10 of 10 mutants caught; removing the undo fails exactly the 2 new tests |
 
 ## Log
 
@@ -640,3 +641,46 @@ fix traceability
 **Gate:** docs only; 66 passed; CI 7 of 7 green (PR #2).
 
 **Candidate's response to step 13:** decided A4-A10 (keep all); merged PR #2.
+
+### P14: Fix the findings of an independent review (2026-12-03, 12:44 UTC)
+
+The candidate asked the AI for an independent, line-by-line review of `main` (not listed:
+it changed no files). It reported four findings, F1-F4, and the candidate replied:
+
+```text
+fix all
+```
+
+**Findings and response:**
+- **F1 (medium): LIMITATIONS 2 claimed that a records-system failure leaves state unchanged.
+  It did not.** Reproduced: alice drops, the lookup for bob (waiting) raises during fill,
+  `drop` raises, but alice's seat is already gone and `DROPPED` is logged. The caller gets
+  an error for a drop that happened. The same could happen to an enroll after fill promoted
+  an owed learner and then failed on the next waiter. Fix: `enroll` and `drop` now run
+  through one `_request` method that copies the enrolled set, the waitlist and the event
+  count, and restores them if anything raises. Tests written first:
+  `test_records_failure_during_drop_undoes_the_drop` and
+  `test_records_failure_after_an_owed_promotion_undoes_the_promotion` (no ac marker: a
+  records outage is not an invalid request). Both failed on the previous code.
+- **F2 (low):** LIMITATIONS heading "Design decisions not yet confirmed" above an item that
+  says they are confirmed. Now "Design decisions".
+- **F3 (low):** DESIGN said "Status: draft for review (step 2)". Now says A1-A10 are
+  confirmed.
+- **F4 (nit):** DESIGN §6 called the lock's critical sections "tiny", but the lock is held
+  during records lookups. It now states that cost and points to LIMITATIONS 9.
+- **F5**, that review sections 2-5 were drafted by the AI and no predictions were written,
+  is the candidate's to address and was not changed.
+
+**Gate:** the 2 new tests failed first; 68 passed; ruff, ruff format and mypy clean; CLI
+demo identical, exit 1. With the undo removed, exactly the 2 new tests fail. The 10 mutants
+from step 6 are all caught (M1 12 failed; M2 25 failed, 9 errors; M3 6; M4 4; M5 6; M6 11;
+M7 11 failed, 2 errors; M8 6; M9 4; M10 4), each by the randomized model test too.
+`service.py` was restored after each experiment and `git status` showed only this step's
+changes.
+
+**Effect on the lock check:** `enroll` and `drop` now share one `with self._lock:`, so the
+command used in [CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md) §4 (replace the first
+`with self._lock:`) now removes the lock from both. That fails all 4 concurrency tests
+(3 of 3 runs), compared with 3 when it removed the lock from `enroll` only.
+
+**Candidate's response to step 14:** no review comments.
