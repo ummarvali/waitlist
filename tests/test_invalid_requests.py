@@ -57,6 +57,25 @@ def test_drop_of_waitlisted_learner_is_rejected(offering):
 
 
 @pytest.mark.ac5
+def test_drop_by_waiting_learner_owed_a_seat_is_rejected_and_keeps_the_seat(records, make_offering):
+    # Reviewer's sequence: bob waits, is passed over when a seat opens, regains the
+    # prerequisite, then asks to drop. Whether he can drop is decided by his state when
+    # the request starts (waiting, so NOT_ENROLLED, DESIGN.md A6); the seat he is owed is
+    # still given to him, not taken away by his own rejected drop.
+    offering = make_offering(capacity=1)
+    offering.enroll("alice")
+    offering.enroll("bob")
+    records.revoke("bob", "CS101")
+    offering.drop("alice")  # bob passed over, keeps his place
+    records.grant("bob", "CS101")
+    result = offering.drop("bob")
+    assert result.outcome is Outcome.NOT_ENROLLED
+    assert result.promoted == ("bob",)
+    assert offering.snapshot().enrolled == ("bob",)
+    assert [e.kind for e in offering.events()][-1] == "PROMOTED"
+
+
+@pytest.mark.ac5
 def test_rejected_enrolls_leave_state_unchanged(offering):
     full = fill(offering)
     before = _state(full)
