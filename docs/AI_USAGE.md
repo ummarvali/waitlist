@@ -16,7 +16,7 @@ candidate's own checks are in [CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md).
 
 **How to read this file:** the summary table gives each step at a glance. The log below it
 has each prompt verbatim, typos and unfilled placeholders included, then the AI's response,
-the gate evidence and the candidate's response. The log covers prompts P0 to P14: every
+the gate evidence and the candidate's response. The log covers prompts P0 to P15: every
 prompt that changed this repository. Messages that only asked the AI to explain, review or
 score the work, or to edit this record, are not listed.
 
@@ -41,6 +41,7 @@ score the work, or to edit this record, are not listed.
 | 12 | P12 "fix all the gaps" (except the human review) | One records lookup per learner per request; UTC timestamps on events; DESIGN and LIMITATIONS wording corrections | Accepted without comments | `service.py`, `models.py`, `tests/test_drop_and_promotion.py`, `DESIGN.md`, `LIMITATIONS.md`, `TRACEABILITY.md` | Each new test failed first; 66 passed; CI 7 of 7 green. Re-run 2026-12-03: all gates pass, 10 of 10 mutants caught |
 | 13 | P13 candidate review | Review template; draft of review §1-§5 from the candidate's log; §6 and DESIGN A4-A10 after the candidate's decision; traceability correction | **Candidate decided** A4-A10 (kept all); accepted the drafted explanations | `CANDIDATE_REVIEW.md`, `DESIGN.md`, `LIMITATIONS.md`, `TRACEABILITY.md`, README | Checks run by the candidate; the AI re-ran each and got the same counts; CI 7 of 7 green |
 | 14 | P14 "fix all" (findings F1-F4 of an AI review) | All-or-nothing requests when the records system fails; three wording fixes | Accepted without comments | `service.py`, `tests/test_invalid_requests.py`, `DESIGN.md` §5-§6, `LIMITATIONS.md`, `TRACEABILITY.md` | 2 new tests failed first; 68 passed; 10 of 10 mutants caught; removing the undo fails exactly the 2 new tests |
+| 15 | P15 "just raise a PR" (after submission: the assessor's drop finding) | Drop eligibility decided from enrollment state at the start of the request; regression test | Accepted without comments | `service.py`, `tests/test_invalid_requests.py` | New test failed first; 69 passed; ruff, ruff format, mypy clean; CLI demo identical |
 
 ## Log
 
@@ -684,3 +685,27 @@ command used in [CANDIDATE_REVIEW.md](CANDIDATE_REVIEW.md) §4 (replace the firs
 (3 of 3 runs), compared with 3 when it removed the lock from `enroll` only.
 
 **Candidate's response to step 14:** no review comments.
+
+### P15: Fix the assessor's drop finding (2026-12-07, 09:50 UTC, after submission)
+
+This step was made after the submission (tag `submission` = 97ffc10) and is not part of it.
+The candidate pasted the assessor's main finding and asked the AI whether it was correct
+(not listed: it changed no files). The finding: a waiting learner who was passed over when a
+seat opened, then regained eligibility, and then asked to drop, was promoted by `drop`'s
+fill and then dropped from that seat, ending neither enrolled nor waiting, against DESIGN.md
+A6. The AI reproduced it through the CLI and confirmed it, and the candidate replied:
+
+```text
+yes ..just raise a PR ...nothing goes to master
+```
+
+**Response:** `_drop` now records whether the learner is enrolled before the fill runs and
+decides `NOT_ENROLLED` from that. The owed promotion still happens, so the learner gets the
+seat and the result reports it. Test written first:
+`test_drop_by_waiting_learner_owed_a_seat_is_rejected_and_keeps_the_seat` (ac5). It failed
+on the previous code with `DROPPED is not NOT_ENROLLED`.
+
+**Gate:** the new test failed first; 69 passed; ruff, ruff format and mypy clean; CLI demo
+identical, exit 1.
+
+**Candidate's response to step 15:** no review comments.

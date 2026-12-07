@@ -124,13 +124,17 @@ class CourseOffering:
 
     def _drop(self, learner_id: object) -> Result:
         lid, error = self._validate(learner_id)
+        # Whether the learner can drop is decided by their state when the request starts.
+        # The fill below may promote them (a seat owed from an eligibility change), but that
+        # must not turn a drop by a waiting learner into a drop of the seat just given.
+        was_enrolled = lid in self._enrolled
         # Dropping needs only the enrollment, so an enrolled learner the records system no
         # longer knows can still give up their seat.
-        if error and lid not in self._enrolled:
+        if error and not was_enrolled:
             return error
         self._fill()
 
-        if lid not in self._enrolled:
+        if not was_enrolled:
             return Result(Outcome.NOT_ENROLLED, lid, f"{lid} is not enrolled in {self.course_id}.")
         del self._enrolled[lid]
         self._log("DROPPED", lid)
